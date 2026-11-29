@@ -43,7 +43,7 @@ jobs:
     outputs:
       build: ${{ steps.check.outputs.build }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
           fetch-depth: 2
@@ -99,7 +99,7 @@ jobs:
             labwc grim wlr-randr wlrctl qt6-wayland qt6-svg-plugins dbus dex \
             libglib2.0-bin swayidle wl-clipboard xwayland
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: needs.changes.outputs.build == 'true'
         with:
           submodules: true
@@ -155,7 +155,7 @@ jobs:
         if: needs.changes.outputs.build == 'true'
         run: mkdir dist && mv daytona_*.deb daytona-chicago95_*.deb daytona-greeter_*.deb daytona-dbgsym_*.deb daytona-greeter-dbgsym_*.deb dist/
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: needs.changes.outputs.build == 'true'
         with:
           name: Packages (${{ matrix.arch }})
@@ -174,7 +174,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates clang-format
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: needs.changes.outputs.build == 'true'
 
       - name: Check formatting
