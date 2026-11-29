@@ -1,12 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 name: CI
 
-# Changes that can't affect the build, tests or packages don't run CI.
-# Markdown docs (README.md, docs/) are packaged, but a docs-only change
-# waits for the next real build rather than costing a full run. Path
-# filters don't apply to tag pushes, so releases always build.
-# debian/changelog (the package version) is not ignored. Keep both
-# lists the same.
+# Changes that can't affect the build, tests or packages don't need a
+# full run. Markdown docs (README.md, docs/) are packaged, but a
+# docs-only change waits for the next real build rather than costing a
+# full run. debian/changelog (the package version) is not ignored.
+#
+# On main, paths-ignore skips the whole workflow. Pull requests can't do
+# that, because main's ruleset requires the package and clang-format
+# checks and a check that never reports blocks the merge. So every pull
+# request runs the jobs, and the "changes" job tells their steps to do
+# nothing when only ignored files changed. Path filters don't apply to
+# tag pushes, so releases always build. Keep this list and the one in
+# the "changes" job the same.
 on:
   push:
     branches: [main]
@@ -20,13 +26,6 @@ on:
       - '.devcontainer/**'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.github/ISSUE_TEMPLATE/**'
-      - '.vscode/**'
-      - '.devcontainer/**'
 
 # A newer push to the same pull request or branch cancels the older run.
 # Release tags are never cancelled.
@@ -35,8 +34,40 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
+  # Decides whether a pull request changes anything besides the files
+  # main's paths-ignore list skips. Pushes always build.
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+
+      # The checkout is the merge of the pull request into main, so its
+      # first parent is main and the diff is what the pull request changes.
+      - id: check
+        run: |
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            build=false
+            while IFS= read -r file; do
+              case "$file" in
+                *.md | docs/* | LICENSE | .github/ISSUE_TEMPLATE/* | .vscode/* | .devcontainer/*) ;;
+                *) build=true; echo "Builds because of $file"; break ;;
+              esac
+            done < <(git diff --name-only HEAD^1 HEAD)
+          fi
+          [ "$build" = true ] || echo "Only ignored files changed, so the checks pass without building."
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   package:
     name: Debian packages (${{ matrix.arch }})
+    needs: changes
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +83,7 @@ jobs:
       # git must be present before checkout, otherwise actions/checkout falls
       # back to downloading an archive without submodules.
       - name: Install packaging tools
+        if: needs.changes.outputs.build == 'true'
         run: |
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates \
@@ -61,25 +93,27 @@ jobs:
       # the code is compiled once per architecture. The tools must be there
       # before the build configures, or the smoke tests are left out.
       - name: Install smoke test tools
-        if: matrix.arch == 'amd64'
+        if: needs.changes.outputs.build == 'true' && matrix.arch == 'amd64'
         run: |
           apt-get install -y --no-install-recommends \
             labwc grim wlr-randr wlrctl qt6-wayland qt6-svg-plugins dbus dex \
             libglib2.0-bin swayidle wl-clipboard xwayland
 
       - uses: actions/checkout@v5
+        if: needs.changes.outputs.build == 'true'
         with:
           submodules: true
           path: daytona
 
       - name: Install build dependencies
+        if: needs.changes.outputs.build == 'true'
         run: apt-get build-dep -y ./daytona
 
       # Releases (vX.Y.Z tags) keep the version in debian/changelog, which
       # must match the tag (scripts/release.sh); other builds get a
       # snapshot version.
       - name: Check the release version
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: needs.changes.outputs.build == 'true' && startsWith(github.ref, 'refs/tags/v')
         working-directory: daytona
         run: |
           version="$(dpkg-parsechangelog -S Version)"
@@ -89,7 +123,7 @@ jobs:
           fi
 
       - name: Snapshot version
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: needs.changes.outputs.build == 'true' && !startsWith(github.ref, 'refs/tags/v')
         working-directory: daytona
         run: |
           git config --global --add safe.directory "$PWD"
@@ -98,16 +132,18 @@ jobs:
       # amd64 treats compiler warnings as errors and points the smoke tests
       # at the installed packages.
       - name: Build
+        if: needs.changes.outputs.build == 'true'
         working-directory: daytona
         env:
           DAYTONA_CMAKE_ARGS: ${{ matrix.arch == 'amd64' && '-DDAYTONA_WERROR=ON -DDAYTONA_SMOKE_PREFIX=/usr' || '' }}
         run: dpkg-buildpackage -us -uc -b
 
       - name: Lintian
+        if: needs.changes.outputs.build == 'true'
         run: lintian --fail-on error --info daytona_*.deb daytona-chicago95_*.deb daytona-greeter_*.deb
 
       - name: Smoke tests
-        if: matrix.arch == 'amd64'
+        if: needs.changes.outputs.build == 'true' && matrix.arch == 'amd64'
         run: |
           apt-get install -y --no-install-recommends \
             ./daytona_*.deb ./daytona-chicago95_*.deb
@@ -116,27 +152,33 @@ jobs:
       # The debug symbols go with the packages (and so into the apt
       # repository), for readable backtraces of the shell and labwc.
       - name: Collect
+        if: needs.changes.outputs.build == 'true'
         run: mkdir dist && mv daytona_*.deb daytona-chicago95_*.deb daytona-greeter_*.deb daytona-dbgsym_*.deb daytona-greeter-dbgsym_*.deb dist/
 
       - uses: actions/upload-artifact@v6
+        if: needs.changes.outputs.build == 'true'
         with:
           name: Packages (${{ matrix.arch }})
           path: dist/*.deb
 
   format:
     name: clang-format
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container: debian:trixie
     steps:
       - name: Install dependencies
+        if: needs.changes.outputs.build == 'true'
         run: |
           apt-get update
           apt-get install -y --no-install-recommends git ca-certificates clang-format
 
       - uses: actions/checkout@v5
+        if: needs.changes.outputs.build == 'true'
 
       - name: Check formatting
+        if: needs.changes.outputs.build == 'true'
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git ls-files -z '*.cpp' '*.h' | xargs -0 clang-format --dry-run --Werror
