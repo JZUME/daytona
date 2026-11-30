@@ -417,6 +417,7 @@ Dragging onto a taskbar button works as in NT:
 * A drag (a file, text, anything) held over a window's button for half a second (`TaskButton::DragHoverDelay`) brings that window forward with foreign-toplevel `activate`, restoring it if minimised. It never minimises the active window, as a click would.
 * The drag goes on: the user drops into the window that is now in front. The button never accepts the drop and refuses every move over it, so the pointer shows that nothing can be dropped there. Released over the button, nothing happens (NT showed a "you can't drop here" message box; Daytona shows nothing).
 * Moving off the button before the delay cancels it.
+* The window is restored and raised at once, but the compositor gives it no keyboard focus while the drag lasts (wlroots holds the keyboard during a drag; seen in `smoke_taskbar_drag`), so it is not shown as the active window until it is clicked. This is a compositor matter, not worked around in the shell.
 * An auto-hidden taskbar is shown when a drag reaches its strip, as when the pointer does, and stays while the drag is over it or its buttons. Nothing is ever dropped on the taskbar.
 * Drags from Wayland programs are tested (`smoke_taskbar_drag`). A drag from an X11 program reaches the taskbar only if the compositor passes X11 drags to Wayland surfaces; this is not checked and is assumed.
 

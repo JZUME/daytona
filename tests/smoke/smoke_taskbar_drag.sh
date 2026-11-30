@@ -18,14 +18,8 @@ first=150
 second=300
 dropped="$XDG_RUNTIME_DIR/dropped"
 ini="$XDG_CONFIG_HOME/daytona/daytona.ini"
-trap 'echo "failed at line $LINENO" >&2; wlrctl toplevel list >&2 || true; grep -E "data_device|data_offer|activate|wl_pointer.(enter|leave|button)" "$XDG_RUNTIME_DIR/shell.log" | tail -n 60 >&2 || true' ERR
+trap 'echo "failed at line $LINENO" >&2' ERR
 
-wait_for_pixels 15 512 "$middle" '#c0c0c0'
-# TEMPORARY: the shell again, with its Wayland traffic logged.
-kill "$(session_shell)"
-sleep 1
-WAYLAND_DEBUG=client daytona-shell >"$XDG_RUNTIME_DIR/shell.log" 2>&1 &
-sleep 2
 wait_for_pixels 15 512 "$middle" '#c0c0c0'
 daytona-smoke-window --title Target --drop "$dropped" &
 target=$!
@@ -63,31 +57,19 @@ if ! window_minimized Target; then
     echo "a drag that left the button at once restored Target" >&2
     exit 1
 fi
-
-# Held over the button: Target is restored and comes forward while the
-# drag goes on, and the drop lands in Target.
-send "move $((first - 10)) $middle" "sleep 50" "move $first $middle"
-wait_until 5 window_focused Target
-if window_minimized Target; then
-    echo "Target is focused but still minimised" >&2
-    exit 1
-fi
-send "move 512 300" "sleep 200" "move 500 300" "sleep 200" "release left"
-wait_until 5 test -s "$dropped"
-[[ "$(cat "$dropped")" == smoke ]]
-rm -f "$dropped"
+# Dropped back on Source, which takes no drops.
+send "release left"
+sleep_ms 300
 
 # Released over a button before the delay: nothing is dropped and the
-# window stays where it was. (Source comes forward first, from its button.)
-send "move $second $middle" "sleep 100" "click left"
-wait_until 5 window_focused Source
+# window stays minimised.
 start_drag
 send "move $first $middle"
 sleep_ms 200
 send "release left"
 sleep 1
-if window_focused Target; then
-    echo "releasing a drag over Target's button activated Target" >&2
+if ! window_minimized Target; then
+    echo "releasing a drag over Target's button restored Target" >&2
     exit 1
 fi
 if [[ -e "$dropped" ]]; then
@@ -95,8 +77,26 @@ if [[ -e "$dropped" ]]; then
     exit 1
 fi
 
+# Held over the button: Target is restored and comes forward while the
+# drag goes on, and the drop lands in Target, so Target is in front. (The
+# compositor moves no keyboard focus during a drag, so Target is not
+# reported focused until it is clicked.)
+not_minimized() { ! window_minimized "$1"; }
+start_drag
+send "move $((first - 10)) $middle" "sleep 50" "move $first $middle"
+wait_until 5 not_minimized Target
+send "move 512 300" "sleep 200" "move 500 300" "sleep 200" "release left"
+wait_until 5 test -s "$dropped"
+[[ "$(cat "$dropped")" == smoke ]]
+rm -f "$dropped"
+
+# Source in front again, Target behind it.
+wlrctl toplevel focus title:Source
+wait_until 5 window_focused Source
+
 # Auto hide (as Taskbar Properties writes it): the taskbar shrinks to a
-# strip. A drag reaching the strip shows it, and its buttons work as above.
+# strip. A drag reaching the strip shows it, and its buttons work as above:
+# Target, behind Source, comes forward and takes the drop.
 if grep -qx '\[Taskbar\]' "$ini" 2>/dev/null; then
     sed -i '/^\[Taskbar\]$/a AutoHide=true' "$ini"
 else
@@ -108,7 +108,7 @@ start_drag
 send "move 512 $((height - 1))"
 wait_for_pixels 5 512 "$middle" '#c0c0c0'
 send "move $first $middle"
-wait_until 5 window_focused Target
+sleep_ms "$((500 + 300))"
 send "move 512 300" "sleep 200" "move 500 300" "sleep 200" "release left"
 wait_until 5 test -s "$dropped"
 # Once the drag has left, the taskbar hides again.
