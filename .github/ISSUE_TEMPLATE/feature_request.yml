@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest something Daytona should do
+labels: [feature, from public]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Daytona aims to be a usable, familiar Windows NT 4.0 style desktop (up to Windows 2000 and
+        XP Classic is in scope), not a pixel-perfect recreation. Requests are checked against the
+        design scope in AGENT.md before work starts.
+  - type: textarea
+    id: what
+    attributes:
+      label: What you'd like
+      description: The behaviour you want, and how NT 4.0 or Windows 2000 did it if they did.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it would let you do that you can't today.

@@ -800,7 +800,7 @@ Each commit should build and be understandable on its own. Do not mix features, 
 
 ## Current Project Priorities
 
-Work is tracked as GitHub issues titled `[QT] ...`, which list their dependencies and acceptance criteria. Pull requests for them target `main`. The earlier GTK edition is kept on the `legacy` branch and is not developed further. Broad order:
+Work is tracked as GitHub issues titled `[QT] ...`, which list their dependencies and acceptance criteria. Pull requests for them target `main`. Issue labels and the rule for choosing the next issue are in [docs/issue-labels.md](docs/issue-labels.md): skip `human needed`, `blocked` and `too big`, take the highest priority, then the lowest number. The earlier GTK edition is kept on the `legacy` branch and is not developed further. Broad order:
 
 1. Repository scaffolding, dev container and CI
 2. Session: labwc configuration (NT keybindings, window menu, titlebar double-click) and a Win95 labwc theme

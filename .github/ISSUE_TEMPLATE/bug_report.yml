@@ -1,0 +1,41 @@
+name: Bug report
+description: Something in Daytona doesn't work as it should
+labels: [bug, from public]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Daytona is developed by AI agents working from issues, so a clear,
+        reproducible report helps a lot. Please check the open issues first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+  - type: input
+    id: version
+    attributes:
+      label: Daytona version
+      description: From Control Panel > System, or `dpkg -s daytona | grep Version`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and hardware
+      placeholder: Debian 13, amd64, Intel graphics, two monitors at 150%
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or backtrace
+      description: Optional. With `daytona-dbgsym` installed, a crash backtrace shows function names.
+      render: text
