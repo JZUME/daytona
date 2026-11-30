@@ -6,11 +6,11 @@
 #include "colourscheme.h"
 #include "daytonastyle.h"
 #include "desktop.h"
+#include "effectsoptions.h"
 #include "keyboardlayout.h"
 #include "labwctheme.h"
 #include "monitorlayout.h"
 #include "outputmanager.h"
-#include "plusoptions.h"
 #include "systemlogo.h"
 
 #include <QApplication>
@@ -473,7 +473,7 @@ DisplayPropertiesDialog::DisplayPropertiesDialog(Settings *settings, QWidget *pa
     tabs->addTab(createBackgroundTab(), tr("Background"));
     tabs->addTab(createScreenSaverTab(), tr("Screen Saver"));
     tabs->addTab(createAppearanceTab(), tr("Appearance"));
-    tabs->addTab(createPlusTab(), tr("Plus!"));
+    tabs->addTab(createEffectsTab(), tr("Effects"));
     // Every tab in one row, as NT: the dialog grows to fit them.
     tabs->setUsesScrollButtons(false);
     tabs->addTab(createSettingsTab(), tr("Settings"));
@@ -708,12 +708,14 @@ QWidget *DisplayPropertiesDialog::createAppearanceTab()
     return page;
 }
 
-QWidget *DisplayPropertiesDialog::createPlusTab()
+QWidget *DisplayPropertiesDialog::createEffectsTab()
 {
-    // NT 4.0's Plus! tab, with the visual settings that map to something
-    // Daytona can apply. Its desktop icon picker, "Show icons using all
-    // possible colors" (always) and "Stretch desktop wallpaper to fit the
-    // screen" (the Background tab's Stretch) are left out.
+    // Windows 2000's Effects tab (NT 4.0's Plus! tab under its later,
+    // unbranded name), with the visual settings that map to something
+    // Daytona can apply. Its desktop icon picker, menu animations, "Show
+    // icons using all possible colors" (always) and "Stretch desktop
+    // wallpaper to fit the screen" (the Background tab's Stretch) are left
+    // out.
     auto *page = new QWidget;
     auto *group = new QGroupBox(tr("Visual settings"), page);
     m_largeIcons = new QCheckBox(tr("Use &large icons"), group);
@@ -730,7 +732,7 @@ QWidget *DisplayPropertiesDialog::createPlusTab()
     return page;
 }
 
-void DisplayPropertiesDialog::applyPlus()
+void DisplayPropertiesDialog::applyEffects()
 {
     if (m_settings) {
         m_settings->setLargeIcons(m_largeIcons->isChecked());
@@ -802,7 +804,7 @@ void DisplayPropertiesDialog::prepare()
     schemeChosen();
     m_systemLogo->setChecked(m_settings ? m_settings->systemStartLogo() : true);
 
-    // Plus!
+    // Effects
     m_largeIcons->setChecked(m_settings && m_settings->largeIcons());
     m_dragFullWindows->setChecked(m_settings ? m_settings->dragFullWindows() : true);
     m_fontSmoothing->setChecked(!QFile::exists(fontconfigFilePath()));
@@ -1070,7 +1072,7 @@ void DisplayPropertiesDialog::apply()
         m_settings->setScreenSaverPassword(m_password->isChecked());
         m_settings->setScreenSaver(ScreenSaver(m_screenSaver->currentData().toInt()));
     }
-    applyPlus();
+    applyEffects();
 
     // Colour scheme: the theme tool writes colors.ini and the labwc and GTK
     // themes. Run without a shell and without waiting. An edited scheme

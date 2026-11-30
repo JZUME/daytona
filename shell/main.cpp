@@ -10,6 +10,7 @@
 #include "daytonastyle.h"
 #include "desktop.h"
 #include "displayproperties.h"
+#include "effectsoptions.h"
 #include "endsession.h"
 #include "eventsounds.h"
 #include "gtktheme.h"
@@ -21,7 +22,6 @@
 #include "notificationqueue.h"
 #include "notificationservice.h"
 #include "outputmanager.h"
-#include "plusoptions.h"
 #include "printscreen.h"
 #include "rundialog.h"
 #include "screenchooser.h"
@@ -119,7 +119,7 @@ int main(int argc, char *argv[])
             ? 0
             : 1;
     }
-    // Plus!'s "Show window contents while dragging", in the rc.xml that
+    // the Effects tab's "Show window contents while dragging", in the rc.xml that
     // daytona-session links into labwc's configuration directory.
     if (const int index = argumentIndex(argc, argv, "--labwc-rc")) {
         QCoreApplication app(argc, argv);

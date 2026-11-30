@@ -2,9 +2,9 @@
 
 #include "colourscheme.h"
 #include "displayproperties.h"
+#include "effectsoptions.h"
 #include "monitorlayout.h"
 #include "outputmanager.h"
-#include "plusoptions.h"
 #include "settings.h"
 
 #include <QApplication>

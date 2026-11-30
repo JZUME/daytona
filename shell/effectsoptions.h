@@ -7,7 +7,7 @@
 
 namespace Daytona {
 
-// How the Plus! tab's settings reach the programs that apply them. Large
+// How the Effects tab's settings reach the programs that apply them. Large
 // icons need nothing here: the desktop follows Settings itself.
 
 // "Show window contents while dragging": labwc's rc.xml with

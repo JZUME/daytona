@@ -86,7 +86,7 @@ daytona_add_smoke_test(smoke_taskdialog smoke_taskdialog.sh)
 daytona_add_smoke_test(smoke_arrange smoke_arrange.sh)
 daytona_add_smoke_test(smoke_startmenu smoke_startmenu.sh)
 daytona_add_smoke_test(smoke_desktop_icons smoke_desktop_icons.sh)
-# Plus!'s Use large icons, followed while the shell runs.
+# the Effects tab's Use large icons, followed while the shell runs.
 daytona_add_smoke_test(smoke_large_icons smoke_large_icons.sh)
 # XEmbed tray icons through daytona-xembed-proxy; skipped without Xwayland.
 daytona_add_smoke_test(smoke_xembed smoke_xembed.sh)
