@@ -50,5 +50,9 @@ while true; do
     sleep 0.2
 done
 
-# The shell is still running after the screen was switched off.
-pgrep -x daytona-shell >/dev/null
+# This session's shell is still running after the screen was switched off.
+# (pgrep alone also counted other sessions' shells and unreaped zombies.)
+if ! session_shell >/dev/null; then
+    echo "the shell exited after the screen was switched off" >&2
+    exit 1
+fi

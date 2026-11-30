@@ -5,7 +5,6 @@ function(daytona_add_test name)
     add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
-daytona_add_test(tst_sanity Qt6::Core)
 daytona_add_test(tst_settings daytona-shell-core)
 daytona_add_test(tst_toplevellist daytona-shell-core)
 daytona_add_test(tst_printscreen daytona-shell-core)
@@ -63,10 +62,13 @@ set_tests_properties(tst_colours PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscree
 
 # Outside a Wayland session with layer-shell, the shell must refuse to start
 # rather than show the taskbar as an ordinary window.
-add_test(NAME shell_requires_layer_shell COMMAND daytona-shell)
+# It must exit with status 1 and say why: WILL_FAIL alone also passed a
+# crash (and PASS_REGULAR_EXPRESSION ignores the exit status).
+add_test(NAME shell_requires_layer_shell
+    COMMAND sh -c "out=$(\"$0\" 2>&1); status=$?; echo \"$out\"; test $status -eq 1 && echo \"$out\" | grep -q 'does not support wlr-layer-shell'"
+        $<TARGET_FILE:daytona-shell>)
 set_tests_properties(shell_requires_layer_shell PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=disabled:"
-    WILL_FAIL TRUE)
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;DBUS_SESSION_BUS_ADDRESS=disabled:")
 
 add_subdirectory(style-preview)
 add_subdirectory(smoke)

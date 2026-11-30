@@ -27,6 +27,15 @@ target_include_directories(daytona-smoke-virtual-pointer PUBLIC ${CMAKE_CURRENT_
 add_executable(daytona-smoke-button pointerbutton.cpp)
 target_link_libraries(daytona-smoke-button PRIVATE daytona-smoke-virtual-pointer)
 
+# A keyboard with Alt (wlrctl's has none), for key bindings and typing.
+pkg_check_modules(SmokeXkbcommon REQUIRED IMPORTED_TARGET xkbcommon)
+add_executable(daytona-smoke-keys virtualkeyboard.cpp)
+target_link_libraries(daytona-smoke-keys PRIVATE
+    Qt6::WaylandClient PkgConfig::SmokeWaylandClient PkgConfig::SmokeXkbcommon)
+qt_generate_wayland_protocol_client_sources(daytona-smoke-keys
+    FILES ${PROJECT_SOURCE_DIR}/protocols/virtual-keyboard-unstable-v1.xml)
+target_include_directories(daytona-smoke-keys PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+
 # A mouse that stays plugged in between clicks.
 add_executable(daytona-smoke-pointer virtualpointer.cpp)
 target_link_libraries(daytona-smoke-pointer PRIVATE daytona-smoke-virtual-pointer)
@@ -155,6 +164,12 @@ find_program(WLRCTL_EXECUTABLE wlrctl)
 if(WLRCTL_EXECUTABLE)
     daytona_add_smoke_test(smoke_startmenu_hover smoke_startmenu_hover.sh)
     daytona_add_smoke_test(smoke_pointer smoke_pointer.sh)
+    # Clicks on taskbar buttons, checked against the compositor's window
+    # states, and the Run dialog driven by mouse and keyboard.
+    daytona_add_smoke_test(smoke_taskbar_click smoke_taskbar_click.sh)
+    daytona_add_smoke_test(smoke_rundialog smoke_rundialog.sh)
+    # labwc's key bindings for the shell, pressed on a virtual keyboard.
+    daytona_add_smoke_test(smoke_keybindings smoke_keybindings.sh)
     # Pressed caption buttons come from Daytona's labwc patch.
     if(DAYTONA_BUILD_LABWC)
         daytona_add_smoke_test(smoke_caption_pressed smoke_caption_pressed.sh)
@@ -167,6 +182,13 @@ endif()
 find_program(SWAYIDLE_EXECUTABLE swayidle)
 if(WLRCTL_EXECUTABLE AND SWAYIDLE_EXECUTABLE)
     daytona_add_smoke_test(smoke_screensaver smoke_screensaver.sh)
+    # The lock holds when the locker is killed or the shell exits.
+    daytona_add_smoke_test(smoke_lock_crash smoke_lock_crash.sh)
+    # Unlocking with a real password through PAM; skipped unless
+    # DAYTONA_SMOKE_PASSWORD holds the session user's password.
+    daytona_add_smoke_test(smoke_lock_password smoke_lock_password.sh)
+    set_tests_properties(smoke_lock_password smoke_lock_password_2x PROPERTIES
+        SKIP_RETURN_CODE 77)
 else()
     message(STATUS "wlrctl or swayidle not found: screen saver smoke test disabled")
 endif()
@@ -178,3 +200,9 @@ if(WL_PASTE_EXECUTABLE)
 else()
     message(STATUS "wl-paste not found: Print Screen smoke test disabled")
 endif()
+
+# One session at a time, even under ctest -j: the tests wait a fixed time for
+# what they check, and several software-rendered sessions at once (at 2x
+# especially) made them fail for lack of CPU, not because of a fault.
+get_property(smoke_tests DIRECTORY PROPERTY TESTS)
+set_tests_properties(${smoke_tests} PROPERTIES RESOURCE_LOCK daytona-smoke-session)

@@ -12,13 +12,12 @@ taskbar=$((height - 14))
 
 wait_for_pixels 15 512 $taskbar '#c0c0c0' 512 300 '#008080'
 
-# swayidle, started by the shell, with the default 15 minute wait.
+# swayidle, started by this session's shell (not another session's), with
+# the default 15 minute wait.
 swayidle_arguments() {
-    local proc line
-    for proc in /proc/[0-9]*; do
-        [[ "$(cat "$proc/comm" 2>/dev/null)" == swayidle ]] || continue
-        # (An exited one left unreaped has an empty command line.)
-        line="$(tr '\0' ' ' <"$proc/cmdline" 2>/dev/null)"
+    local pid line
+    for pid in $(shell_children swayidle); do
+        line="$(tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null)"
         if [[ -n "$line" ]]; then
             echo "$line"
             return 0

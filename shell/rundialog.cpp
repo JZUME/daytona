@@ -94,6 +94,10 @@ RunDialog::RunDialog(Settings *settings, QWidget *parent)
     m_command = new QComboBox(this);
     m_command->setEditable(true);
     m_command->setInsertPolicy(QComboBox::NoInsert);
+    // No inline completion from the history, as in NT. Qt's default one
+    // also took the first Enter on the offered (selected) last command as
+    // accepting the completion, so Enter had to be pressed twice to run it.
+    m_command->setCompleter(nullptr);
     m_command->setMinimumContentsLength(30);
     openLabel->setBuddy(m_command);
 
