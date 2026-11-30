@@ -1,12 +1,13 @@
 # Testing Daytona
 
-Daytona has three kinds of checks. This page says what each one covers, what it cannot see, and
+Daytona has four kinds of checks. This page says what each one covers, what it cannot see, and
 what is left to a person to check before a release.
 
 | Kind | Where | What it proves |
 |---|---|---|
 | Unit and widget tests (`tests/tst_*.cpp`) | `ctest -LE smoke`; run in every package build | A class or dialog behaves as specified, drawn offscreen, with stand-ins for system services on a private D-Bus bus |
 | Smoke tests (`tests/smoke/`) | `ctest -L smoke`; run by CI on amd64 against the packages it has just built | The installed desktop works in a real headless labwc session: what is on screen, and what happens when keys are pressed and the mouse is clicked |
+| Visual regression (`tests/tst_stylevisual.cpp`) | `ctest -LE smoke`; every package build | The Daytona style draws each control in each state exactly as in the reference images in `tests/data/visual/` |
 | Manual QA (the checklist below) | A person, on real hardware, before a release | Everything that needs real hardware, real system services or a human eye |
 
 A feature is **tested** only if an automated check would fail when it breaks. Anything else on
@@ -28,6 +29,29 @@ several software-rendered sessions at once made them fail for lack of CPU.
 `smoke_lock_password` unlocks the lock screen with a real password through PAM. It is skipped
 unless `DAYTONA_SMOKE_PASSWORD` holds the password of the user running the tests. CI gives root a
 random password in its throwaway container. Do not set it for an account that matters.
+
+### Visual regression
+
+`tst_stylevisual` draws each control the Daytona style paints (buttons, check boxes, radio
+buttons, frames, scroll bars, combo and spin boxes, sliders, progress bars, tabs, headers, arrows,
+title bar buttons and more) in each state (normal, hover, pressed, on, disabled, focused) at 1×
+and 2×, and compares every pixel with `tests/data/visual/`. It draws no text, so the images do not
+depend on the installed fonts. That is what keeps it from being the brittle whole-image
+comparison AGENT.md warns against. It runs offscreen in a fraction of a second.
+
+When a change to the style is meant to change how something looks, regenerate the images and look
+at the changed ones before committing them:
+
+```bash
+DAYTONA_UPDATE_VISUAL=1 ctest --test-dir build -R tst_stylevisual
+git diff --stat tests/data/visual/
+```
+
+On a failure, the test names the image, how many pixels changed, where, and in which states. It
+saves the drawn image and a diff (changed pixels in red) in `build/tests/visual-failures/`.
+
+The shell's own windows (taskbar, Start menu, dialogs) are not compared as whole images, because
+they contain text. The smoke tests check chosen pixels of them instead.
 
 ### Helpers for smoke tests
 
@@ -84,7 +108,8 @@ What was found when the existing tests were reviewed, and what was done about it
 ### Known limits of the smoke tests
 
 * They check chosen pixels, not whole images. That is deliberate: whole screenshots change with
-  fonts and the clock. A wrong colour elsewhere on screen goes unnoticed.
+  fonts and the clock. A wrong colour elsewhere on screen goes unnoticed, unless it comes from the
+  style, which `tst_stylevisual` compares in full.
 * They run on `WLR_BACKENDS=headless` with the pixman renderer: no GPU, no DRM, no real input
   devices, no hotplug.
 * Only amd64 runs them. arm64 builds and runs the unit tests only.
@@ -137,7 +162,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Display Properties: saved scale, arrangement, primary monitor at login | E2E | `smoke_screen_scale`, `smoke_screen_layout` |
 | Display Properties dialog, Apply/keep-changes countdown | Unit | `tst_displayproperties` with a stand-in compositor |
 | Colour schemes, `.theme` files, labwc/GTK/cursor themes | Unit + E2E | `tst_themefile`, `tst_labwctheme`, `tst_gtktheme`, `tst_xcursor`, `themetool_*`; the look of GTK and third-party Qt apps is **assumed** |
-| Daytona Qt style | Unit | `tst_bevel`, `tst_colours`, `tst_styleplugin` |
+| Daytona Qt style: every control in every state, 1× and 2× | Visual + unit | `tst_stylevisual` (reference images), `tst_bevel`, `tst_colours`, `tst_styleplugin`; text and fonts are **assumed** |
 | Control Panel listing | Unit | `tst_controlpanel`; opening each applet is **assumed** |
 | Date/Time Properties | Unit | `tst_datetime` with a stand-in timedated; real timedated and polkit **assumed** |
 | Keyboard, Mouse, Sounds, Taskbar, System Properties | Unit | `tst_keyboard`, `tst_mouseproperties`, `tst_sounds`, `tst_systeminfo`, `tst_systemlogo`; changes reaching labwc or the sound server **assumed** |

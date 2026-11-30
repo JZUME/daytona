@@ -703,7 +703,7 @@ Prefer automated tests (Qt Test) for:
 
 Keep Wayland-dependent code thin so the logic beneath it is testable without a compositor.
 
-Graphical changes should, where practical, extend the headless smoke test (start the session headless, launch the shell, take a `grim` screenshot and check something concrete, such as the taskbar's reserved area or a pixel colour at a known position). Avoid brittle whole-image comparisons.
+Graphical changes should, where practical, extend the headless smoke test (start the session headless, launch the shell, take a `grim` screenshot and check something concrete, such as the taskbar's reserved area or a pixel colour at a known position). Avoid brittle whole-image comparisons. The exception is `tst_stylevisual`: the style's controls drawn offscreen without text, compared with reference images in `tests/data/visual/`. Regenerate those (`DAYTONA_UPDATE_VISUAL=1`) only for an intended change, and look at what changed.
 
 `docs/testing.md` lists what the automated tests cover and what is only assumed, with the release QA checklist. Update it when a feature gains or loses tests. Prefer checking an outcome the compositor or another program can see (window states through `wlrctl toplevel`, a file a command created) over the shell's own state, and drive the session through real input (`daytona-smoke-keys`, `daytona-smoke-pointer`) so key bindings and focus are part of the test.
 
