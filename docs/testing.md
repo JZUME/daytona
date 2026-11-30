@@ -96,6 +96,8 @@ What was found when the existing tests were reviewed, and what was done about it
 | `smoke_keybindings` | labwc's bindings in `labwc/rc.xml`, pressed on a keyboard: Ctrl+Esc, Esc, the Windows key alone, Win+Pause, Print Screen, Win+L. Other tests run `daytona-shell --option` directly and skip the binding. |
 | `smoke_rundialog` | Start > Run... runs a command line; a missing program gives the warning and keeps the dialog; Enter alone runs the last command again. |
 | `smoke_lock_crash` | A second lock request starts no second locker. If `daytona-lock` is killed, the taskbar never shows and a new locker takes over. If the shell exits, the lock holds. |
+| `smoke_shell_restart` | A crashed shell (SIGSEGV) is started again: the taskbar comes back, one shell owns `org.daytona.Shell`, the notification, tray and screen saver names again, and the crash and the shell's own messages are in its log file. |
+| `smoke_shell_give_up` | After 5 crashes within a minute the shell is not started again; a message names the log file, and Retry starts the shell. Takes about 30 seconds. |
 | `smoke_lock_password` | Keys typed at Workstation Locked do nothing, even the right password. A wrong password keeps the session locked. The right one unlocks it, and the session can be locked again. Real PAM, real password. |
 
 ### Redundancy
@@ -159,6 +161,8 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Screen saver after real idle, lock before sleep, logind Lock | Unit | `tst_screenlock` with stand-ins; **assumed** in a session |
 | Lock Workstation, unlock with password, wrong password | E2E | `smoke_lock_password`, `smoke_keybindings` (Win+L) |
 | Lock survives locker crash and shell exit | E2E | `smoke_lock_crash` |
+| Shell restarted after a crash, D-Bus names taken again, output in the log file | E2E | `smoke_shell_restart` |
+| Shell not restarted after 5 crashes in a minute, message names the log, Retry | E2E | `smoke_shell_give_up`; Log Off and the journal (`systemd-cat`) are **assumed** |
 | Lock screen dialogs and Ctrl+Alt+Delete logic | Unit | `tst_lockscreen` with a stand-in password check |
 | Lock with several monitors, monitor added while locked | Unit | `tst_lockscreen`; **assumed** in a session |
 | Print Screen and Alt+Print Screen | E2E | `smoke_printscreen`, `smoke_keybindings` |

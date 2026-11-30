@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stands in for systemd-cat when the journal cannot be reached, as in a
+# container without journald, so daytona-log writes its log file.
+echo "Failed to create stream fd: No such file or directory" >&2
+exit 1

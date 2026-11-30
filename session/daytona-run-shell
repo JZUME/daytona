@@ -1,0 +1,104 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Runs daytona-shell for the session (from labwc's autostart file, under
+# daytona-log), and starts it again when it crashes, so the taskbar, Start
+# menu, desktop and notification area come back.
+#
+# A clean exit (status 0: the session ending, or another shell already
+# running) is left alone, as is any exit once the compositor has gone (Log
+# off). Otherwise the shell is started again after 1, 2, 5 and then 10
+# seconds. After 5 crashes within 60 seconds it is not started again;
+# instead a message says so and where the log is, and offers Retry and Log
+# Off.
+
+max_crashes=5
+window=60
+
+# Where daytona-log put the output, for the message.
+case "${DAYTONA_LOG:-}" in
+journal) log_place="journalctl --user -t daytona-shell" ;;
+"") log_place="" ;;
+*) log_place="$DAYTONA_LOG" ;;
+esac
+unset DAYTONA_LOG
+
+say() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') daytona-run-shell: $*"
+}
+
+# Seconds since boot, which only goes forwards.
+now() {
+    cut -d. -f1 /proc/uptime
+}
+
+# The compositor this session's programs belong to is still running.
+compositor_running() {
+    if [ -n "${LABWC_PID:-}" ] && ! kill -0 "$LABWC_PID" 2>/dev/null; then
+        return 1
+    fi
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        case "$WAYLAND_DISPLAY" in
+        /*) socket="$WAYLAND_DISPLAY" ;;
+        *) socket="${XDG_RUNTIME_DIR:-}/$WAYLAND_DISPLAY" ;;
+        esac
+        [ -S "$socket" ] || return 1
+    fi
+    return 0
+}
+
+crashes="" # the times of the recent crashes
+while :; do
+    daytona-shell
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        exit 0
+    fi
+    if [ "$status" -gt 128 ] && signal=$(kill -l $((status - 128)) 2>/dev/null); then
+        say "daytona-shell was ended by signal SIG$signal"
+    else
+        say "daytona-shell exited with status $status"
+    fi
+
+    # Forget crashes longer ago than the window.
+    t=$(now)
+    recent=""
+    for c in $crashes; do
+        [ $((t - c)) -lt "$window" ] && recent="$recent $c"
+    done
+    crashes="$recent $t"
+    count=$(echo $crashes | wc -w)
+    case "$count" in
+    1) delay=1 ;;
+    2) delay=2 ;;
+    3) delay=5 ;;
+    *) delay=10 ;;
+    esac
+    [ "$count" -ge "$max_crashes" ] && delay=1
+
+    # At Log off the shell loses the compositor and exits with an error;
+    # labwc is gone (or going) by the time the wait is over.
+    sleep "$delay"
+    if ! compositor_running; then
+        say "the compositor has gone; not restarting"
+        exit 0
+    fi
+
+    if [ "$count" -ge "$max_crashes" ]; then
+        say "daytona-shell crashed $count times within $window seconds; not restarting"
+        daytona-shell --shell-failed "$count" "$log_place"
+        case $? in
+        0)
+            say "restarting daytona-shell (Retry)"
+            crashes=""
+            continue
+            ;;
+        3)
+            say "logging off"
+            [ -n "${LABWC_PID:-}" ] && kill -TERM "$LABWC_PID"
+            exit 1
+            ;;
+        *) exit 1 ;;
+        esac
+    fi
+    say "restarting daytona-shell"
+done

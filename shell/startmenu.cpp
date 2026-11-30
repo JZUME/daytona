@@ -592,7 +592,7 @@ void StartMenu::rebuildDocuments()
                 type.genericIconName(), QIcon::fromTheme(QStringLiteral("text-x-generic")));
         const QString path = document.path;
         m_documents->addAction(icon, menuText(QFileInfo(path).fileName()), this, [path] {
-            if (!QProcess::startDetached(QStringLiteral("xdg-open"), { path }))
+            if (!startProgram(QStringLiteral("xdg-open"), { path }))
                 qCWarning(lcStartMenu) << "Could not open" << path;
         });
     }
@@ -622,7 +622,7 @@ void StartMenu::runCommand(const QString &command, const QString &what)
     if (args.isEmpty())
         return;
     const QString program = args.takeFirst();
-    if (!QProcess::startDetached(program, args)) {
+    if (!startProgram(program, args)) {
         qCWarning(lcStartMenu) << "Could not start" << what << "command" << program;
         QMessageBox::critical(nullptr, what, tr("Cannot start '%1'.").arg(program));
     }

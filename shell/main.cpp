@@ -52,6 +52,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
+#include <QMessageBox>
+#include <QPushButton>
 #include <QScreen>
 #include <QSignalBlocker>
 #include <QTimer>
@@ -109,6 +111,42 @@ void migrateSettings()
         qCWarning(lcShell).noquote() << error;
         break;
     }
+}
+
+// --shell-failed COUNT [LOG]: shown by daytona-run-shell when the shell
+// keeps crashing and is no longer started again. LOG says where the shell's
+// output is. The exit status is the choice: 0 Retry, 3 Log Off, 1 Close.
+int shellFailed(int argc, char *argv[], int index)
+{
+    const QString count = index + 1 < argc ? QString::fromLocal8Bit(argv[index + 1]) : QString();
+    const QString log = index + 2 < argc ? QString::fromLocal8Bit(argv[index + 2]) : QString();
+    QMessageBox box(QMessageBox::Critical, QCoreApplication::translate("main", "Daytona"),
+        QCoreApplication::translate("main",
+            "The taskbar, Start menu and desktop (daytona-shell) stopped unexpectedly %1 times "
+            "in a row, and have not been started again.")
+            .arg(count));
+    QString details = QCoreApplication::translate("main",
+        "Click Retry to start them again, or Log Off to end this session. Your open programs "
+        "are not affected until you log off.");
+    if (!log.isEmpty()) {
+        details += QStringLiteral("\n\n")
+            + QCoreApplication::translate(
+                "main", "To report the problem, include the shell's log, from:\n%1")
+                  .arg(log);
+    }
+    box.setInformativeText(details);
+    box.setTextInteractionFlags(Qt::TextSelectableByMouse);
+    QPushButton *retry = box.addButton(QMessageBox::Retry);
+    QPushButton *logOff
+        = box.addButton(QCoreApplication::translate("main", "&Log Off"), QMessageBox::AcceptRole);
+    box.addButton(QMessageBox::Close);
+    box.setDefaultButton(retry);
+    box.exec();
+    if (box.clickedButton() == retry)
+        return 0;
+    if (box.clickedButton() == logOff)
+        return 3;
+    return 1;
 }
 
 } // namespace
@@ -190,6 +228,8 @@ int main(int argc, char *argv[])
     // xdg/xdg-desktop-portal-wlr): a dialog of its own, beside the shell.
     if (hasArgument(argc, argv, "--choose-screen"))
         return Daytona::runScreenChooser();
+    if (const int index = argumentIndex(argc, argv, "--shell-failed"))
+        return shellFailed(argc, argv, index);
 
     Daytona::ShellService service;
     switch (service.registerOnSessionBus()) {

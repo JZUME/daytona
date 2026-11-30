@@ -160,7 +160,7 @@ These are project constraints unless a task explicitly changes them.
 * **Minimum platform:** Debian 13 (trixie): Qt 6.8, LayerShellQt 6.3 and the labwc version Debian 13 ships. Do not rely on protocols or labwc features newer than that without explicit approval.
 * **D-Bus:** QtDBus (part of Qt) for the notification area, notification balloons and logind. No other D-Bus library.
 * **Display/login manager:** external existing implementation. The optional log on screen, `daytona-greeter` (its own package, never a dependency of `daytona`), is a greeter for **greetd**, which does the PAM, logind and session work; see `docs/greeter.md`.
-* **Session:** a session file that starts labwc with Daytona's labwc configuration, which autostarts the Daytona shell
+* **Session:** a session file that starts labwc with Daytona's labwc configuration, which autostarts the Daytona shell through `libexec/daytona/daytona-run-shell` (started again after a crash, with backoff; after 5 crashes in 60 seconds it stops and `daytona-shell --shell-failed` offers Retry or Log Off) under `daytona-log` (output to the journal, else `$XDG_STATE_HOME/daytona/TAG.log`). A clean exit (status 0) or a compositor that has gone is never restarted. Programs the shell starts use `startProgram()`, which keeps their output out of the shell's log.
 
 The shell is a single process unless isolation gives a concrete benefit. The theme converter is a separate command-line tool because it runs rarely and must work without the shell running.
 

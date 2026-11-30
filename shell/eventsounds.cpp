@@ -2,6 +2,7 @@
 
 #include "eventsounds.h"
 
+#include "applicationindex.h"
 #include "gtktheme.h"
 #include "settings.h"
 
@@ -149,9 +150,9 @@ void EventSounds::saveScheme(const SoundScheme &scheme)
     const QString program = gsettings();
     if (program.isEmpty())
         return;
-    QProcess::startDetached(program,
+    startProgram(program,
         { QStringLiteral("set"), GSettingsSchema, QStringLiteral("theme-name"), m_scheme.theme });
-    QProcess::startDetached(program,
+    startProgram(program,
         { QStringLiteral("set"), GSettingsSchema, QStringLiteral("event-sounds"),
             m_scheme.enabled ? QStringLiteral("true") : QStringLiteral("false") });
 }

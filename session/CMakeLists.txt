@@ -10,3 +10,8 @@ install(FILES daytona.desktop
 # The Daytona GTK 3 theme, which applies Chicago95 (see gtk-3.0/gtk.css).
 install(FILES gtk-3.0/gtk.css
     DESTINATION ${CMAKE_INSTALL_DATADIR}/themes/Daytona/gtk-3.0)
+
+# Run from the labwc autostart file: daytona-log keeps the session programs'
+# output (the journal, else a file), and daytona-run-shell starts the shell
+# again if it crashes.
+install(PROGRAMS daytona-log daytona-run-shell DESTINATION libexec/daytona)

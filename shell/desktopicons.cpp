@@ -20,7 +20,6 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
-#include <QProcess>
 #include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
@@ -87,10 +86,10 @@ namespace {
     {
         const QString fileManager = QStandardPaths::findExecutable(QStringLiteral("pcmanfm-qt"));
         if (!fileManager.isEmpty())
-            return QProcess::startDetached(fileManager, { uri });
+            return startProgram(fileManager, { uri });
         if (fallback.isEmpty())
             return false;
-        return QProcess::startDetached(QStringLiteral("xdg-open"), { fallback });
+        return startProgram(QStringLiteral("xdg-open"), { fallback });
     }
 
     int systemOrder(DesktopItem::Kind kind)
@@ -1049,11 +1048,11 @@ void DesktopIconView::open(const QString &key)
                 const QString url = file.value(QStringLiteral("Desktop Entry/URL"))
                                         .toStringList()
                                         .join(QLatin1Char(','));
-                ok = !url.isEmpty() && QProcess::startDetached(QStringLiteral("xdg-open"), { url });
+                ok = !url.isEmpty() && startProgram(QStringLiteral("xdg-open"), { url });
                 break;
             }
         }
-        ok = QProcess::startDetached(QStringLiteral("xdg-open"), { item.path });
+        ok = startProgram(QStringLiteral("xdg-open"), { item.path });
         break;
     }
     if (!ok) {

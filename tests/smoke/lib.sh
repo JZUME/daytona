@@ -40,11 +40,13 @@ alive() {
 }
 
 # session_shell: the PID of this session's running daytona-shell. Other
-# sessions' shells (another test, the user's own desktop) are left out.
+# sessions' shells (another test, the user's own desktop) are left out, and
+# so are daytona-shell commands with options (--lock, --shell-failed...).
 session_shell() {
     local pid
     for pid in $(pgrep -x daytona-shell || true); do
         alive "$pid" || continue
+        [[ "$(tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | wc -l)" == 1 ]] || continue
         if tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null \
             | grep -qxF "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"; then
             echo "$pid"

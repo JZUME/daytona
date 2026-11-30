@@ -2,6 +2,7 @@
 
 #include "volumeicon.h"
 
+#include "applicationindex.h"
 #include "taskbar.h"
 #include "volumecontrol.h"
 #include "volumepopup.h"
@@ -11,7 +12,6 @@
 #include <QIcon>
 #include <QMenu>
 #include <QPainter>
-#include <QProcess>
 #include <QStandardPaths>
 
 namespace Daytona {
@@ -97,7 +97,7 @@ void VolumeIcon::openMixer()
 {
     const QString program = mixerProgram();
     if (!program.isEmpty())
-        QProcess::startDetached(program, {});
+        startProgram(program, {});
 }
 
 void VolumeIcon::mouseReleaseEvent(QMouseEvent *event)
