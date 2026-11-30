@@ -8,6 +8,8 @@ add_library(daytona-theme-core STATIC
     gtktheme.h
     labwctheme.cpp
     labwctheme.h
+    settingsmigration.cpp
+    settingsmigration.h
     xcursor.cpp
     xcursor.h
 )

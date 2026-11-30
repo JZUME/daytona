@@ -3,14 +3,17 @@
 #include "colourscheme.h"
 #include "gtktheme.h"
 #include "labwctheme.h"
+#include "settingsmigration.h"
 #include "xcursor.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QList>
 #include <QSettings>
 #include <cstdio>
+#include <utility>
 
 namespace {
 
@@ -38,11 +41,39 @@ QString settingsPath()
     return QFileInfo(Daytona::colourFilePath()).dir().filePath(QStringLiteral("daytona.ini"));
 }
 
+// Whether daytona.ini may be written: it is brought up to this version's
+// settings layout first, as the shell does at start-up. A file from a newer
+// Daytona, or one that cannot be migrated, is left alone.
+bool settingsWritable()
+{
+    QString error;
+    switch (Daytona::migrateSettingsFile(settingsPath(), &error)) {
+    case Daytona::SettingsMigration::Missing:
+    case Daytona::SettingsMigration::UpToDate:
+    case Daytona::SettingsMigration::Migrated:
+        return true;
+    case Daytona::SettingsMigration::Newer:
+    case Daytona::SettingsMigration::Failed:
+        break;
+    }
+    std::fprintf(stderr, "daytona.ini not changed: %s\n", qPrintable(error));
+    return false;
+}
+
+void writeSettings(const QList<std::pair<QString, QString>> &values)
+{
+    if (!settingsWritable())
+        return;
+    QSettings settings(settingsPath(), QSettings::IniFormat);
+    for (const auto &[key, value] : values)
+        settings.setValue(key, value);
+    Daytona::stampSettingsVersion(settings);
+}
+
 // Records the scheme name in daytona.ini.
 void recordSchemeName(const QString &name)
 {
-    QSettings settings(settingsPath(), QSettings::IniFormat);
-    settings.setValue(QStringLiteral("Appearance/ColourScheme"), name);
+    writeSettings({ { QStringLiteral("Appearance/ColourScheme"), name } });
 }
 
 // Copies the theme's wallpaper into Daytona's data directory and records it,
@@ -65,9 +96,8 @@ void applyWallpaper(const Daytona::ColourScheme &scheme)
             return;
         }
     }
-    QSettings settings(settingsPath(), QSettings::IniFormat);
-    settings.setValue(QStringLiteral("Appearance/Wallpaper"), target);
-    settings.setValue(QStringLiteral("Appearance/WallpaperMode"), scheme.wallpaperMode);
+    writeSettings({ { QStringLiteral("Appearance/Wallpaper"), target },
+        { QStringLiteral("Appearance/WallpaperMode"), scheme.wallpaperMode } });
     std::printf("Wallpaper: %s (%s)\n", qPrintable(target), qPrintable(scheme.wallpaperMode));
 }
 

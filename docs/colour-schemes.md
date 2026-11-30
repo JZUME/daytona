@@ -29,7 +29,8 @@ Built-in schemes:
 - **High Contrast Black** and **High Contrast White**.
 
 Daytona Classic was called "Windows Standard" before. A `daytona.ini` that
-still names it reads as Daytona Classic, and
+still names it is changed to Daytona Classic once, by the settings migration
+(see [settings.md](settings.md)), and
 `daytona-themetool apply --scheme "Windows Standard"` still applies it.
 
 `apply` also:

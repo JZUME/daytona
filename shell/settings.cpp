@@ -2,7 +2,7 @@
 
 #include "settings.h"
 
-#include "colourscheme.h"
+#include "settingsmigration.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -143,6 +143,8 @@ void Settings::write(const QString &key, const QVariant &value)
     if (m_settings.contains(key) && m_settings.value(key) == value)
         return;
     m_settings.setValue(key, value);
+    // A file this creates is at the current version, not version 0.
+    stampSettingsVersion(m_settings);
     m_settings.sync();
     if (m_settings.status() != QSettings::NoError)
         qCWarning(lcSettings) << "Could not save" << key << "to" << m_settings.fileName();
@@ -533,8 +535,7 @@ void Settings::setSystemStartLogo(bool use)
 QString Settings::colourScheme() const
 {
     const QString name = m_settings.value(KeyScheme).toString().trimmed();
-    // A daytona.ini from before the rename may hold "Windows Standard".
-    return name.isEmpty() ? DefaultScheme : currentSchemeName(name);
+    return name.isEmpty() ? DefaultScheme : name;
 }
 
 void Settings::setColourScheme(const QString &name)

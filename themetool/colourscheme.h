@@ -35,8 +35,10 @@ struct ColourScheme
 QStringList builtInSchemeNames();
 // Case-insensitive; the old name "Windows Standard" gives Daytona Classic.
 std::optional<ColourScheme> builtInScheme(const QString &name);
-// A scheme name as daytona.ini may hold it, with retired built-in names
+// A scheme name as given on the command line, with retired built-in names
 // ("Windows Standard") changed to their current ones. Other names unchanged.
+// daytona.ini's own copy of the old name is rewritten once by the settings
+// migration (settingsmigration.h).
 QString currentSchemeName(const QString &name);
 
 // Reads a Windows 95/NT/Plus! .theme file. Never fails outright: what cannot
