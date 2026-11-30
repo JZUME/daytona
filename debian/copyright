@@ -20,6 +20,14 @@ Copyright: 2019 Josef Gajdusek
 License: Expat
 Comment: Used only by a smoke test helper; not installed.
 
+Files: protocols/virtual-keyboard-unstable-v1.xml
+Copyright: 2008-2011 Kristian Høgsberg
+           2010-2013 Intel Corporation
+           2012-2013 Collabora, Ltd.
+           2018 Purism SPC
+License: Expat
+Comment: Used only by a smoke test helper; not installed.
+
 License: HPND-sell-variant
  Permission to use, copy, modify, distribute, and sell this
  software and its documentation for any purpose is hereby granted

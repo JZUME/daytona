@@ -283,6 +283,8 @@ daytona_add_smoke_test(smoke_my_feature smoke_my_feature.sh)
 
 The script runs inside the session with `WAYLAND_DISPLAY` set, and the build's `bin/` and test helpers on `PATH`. Check a few specific pixels (a colour at a known position) rather than comparing whole images.
 
+What the tests cover, the helpers for keys, clicks and window states, and the manual QA checklist for what they cannot cover are in [docs/testing.md](docs/testing.md).
+
 Format code before committing:
 
 ```bash

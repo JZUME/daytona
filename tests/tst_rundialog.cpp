@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QLineEdit>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -84,6 +85,24 @@ private Q_SLOTS:
         // The next time, the last command is shown first.
         dialog.prepare();
         QCOMPARE(dialog.commandBox()->currentText(), QStringLiteral("touch '%1'").arg(marker));
+    }
+
+    // Enter, typed, runs the command: the last one, offered again, too.
+    // (The tests above call accept(); this goes through the keyboard, as a
+    // user does.)
+    void enterRunsOfferedCommand()
+    {
+        Settings settings(m_dir.filePath(QStringLiteral("enter.ini")));
+        const QString marker = m_dir.filePath(QStringLiteral("entered"));
+        settings.addToRunHistory(QStringLiteral("touch '%1'").arg(marker));
+        RunDialog dialog(&settings);
+        dialog.prepare();
+        dialog.show();
+        QVERIFY(QTest::qWaitForWindowActive(&dialog));
+        QTest::keyClick(dialog.commandBox()->lineEdit(), Qt::Key_Return);
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+        QVERIFY(!dialog.isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(marker), 5000);
     }
 
     void missingProgramKeepsDialogOpen()

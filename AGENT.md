@@ -705,6 +705,8 @@ Keep Wayland-dependent code thin so the logic beneath it is testable without a c
 
 Graphical changes should, where practical, extend the headless smoke test (start the session headless, launch the shell, take a `grim` screenshot and check something concrete, such as the taskbar's reserved area or a pixel colour at a known position). Avoid brittle whole-image comparisons.
 
+`docs/testing.md` lists what the automated tests cover and what is only assumed, with the release QA checklist. Update it when a feature gains or loses tests. Prefer checking an outcome the compositor or another program can see (window states through `wlrctl toplevel`, a file a command created) over the shell's own state, and drive the session through real input (`daytona-smoke-keys`, `daytona-smoke-pointer`) so key bindings and focus are part of the test.
+
 For graphical changes, also provide a concise manual checklist (the Codespaces noVNC session is suitable), for example:
 
 * launch labwc with the Daytona session and two applications

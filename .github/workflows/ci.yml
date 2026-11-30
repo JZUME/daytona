@@ -142,11 +142,17 @@ jobs:
         if: needs.changes.outputs.build == 'true'
         run: lintian --fail-on error --info daytona_*.deb daytona-chicago95_*.deb daytona-greeter_*.deb
 
+      # smoke_lock_password unlocks a locked session with a real password,
+      # through the package's /etc/pam.d/daytona: root gets a fresh random
+      # one in this throwaway container.
       - name: Smoke tests
         if: needs.changes.outputs.build == 'true' && matrix.arch == 'amd64'
         run: |
           apt-get install -y --no-install-recommends \
             ./daytona_*.deb ./daytona-chicago95_*.deb
+          DAYTONA_SMOKE_PASSWORD="$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
+          export DAYTONA_SMOKE_PASSWORD
+          echo "root:$DAYTONA_SMOKE_PASSWORD" | chpasswd
           ctest --test-dir daytona/obj-x86_64-linux-gnu -L smoke --output-on-failure
 
       # The debug symbols go with the packages (and so into the apt
