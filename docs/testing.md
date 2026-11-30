@@ -137,6 +137,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Close programs before Log off / Shut down | Unit | `tst_endsession` with a stand-in program list |
 | Desktop colour, wallpaper modes | E2E (colour), unit (modes) | `smoke_taskbar`, `tst_desktop` |
 | Desktop icons appear and go with files | E2E | `smoke_desktop_icons`, `smoke_desktop_rescale` |
+| Plus!: Use large icons (48 pixels on a 91-pixel grid, back again) | E2E + unit | `smoke_large_icons`, `tst_desktopicons` |
 | Desktop icons: arrange, rename, cut/copy/paste, shortcuts, Recycle Bin | Unit | `tst_desktopicons`; dragging, double-click and the menus in a session are **assumed** |
 | Window frames, pressed caption buttons, gradient title bars (patched labwc) | E2E | `smoke_frame`, `smoke_caption_pressed`, `smoke_title_gradient` |
 | Alt+F4 | E2E | `smoke_taskbar_click` |
@@ -161,6 +162,11 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Print Screen and Alt+Print Screen | E2E | `smoke_printscreen`, `smoke_keybindings` |
 | Display Properties: saved scale, arrangement, primary monitor at login | E2E | `smoke_screen_scale`, `smoke_screen_layout` |
 | Display Properties dialog, Apply/keep-changes countdown | Unit | `tst_displayproperties` with a stand-in compositor |
+| Appearance item editor: Item list, Color, Color 2, Text Color, clicking the preview, 3D shades | Unit | `tst_displayproperties`; the colour list pop-up and Other... (colour dialog) are **assumed** |
+| Schemes: Save As..., Delete, applying an unsaved edited scheme | Unit | `tst_displayproperties` (runs the real theme tool), `tst_themefile` |
+| Menus drawn in the scheme's Menu and MenuText colours | Unit | `tst_colours` |
+| Plus!: Show window contents while dragging | Unit | `tst_displayproperties` (labwc's `rc.xml` is rewritten), `labwcRc`; labwc actually resizing as an outline, and `daytona-session --labwc-rc` at log on, are **assumed** |
+| Plus!: Smooth edges of screen fonts | Unit | `tst_displayproperties` (the fontconfig file); `FONTCONFIG_FILE` at the next log on and how text looks are **assumed** |
 | Colour schemes, `.theme` files, labwc/GTK/cursor themes | Unit + E2E | `tst_themefile`, `tst_labwctheme`, `tst_gtktheme`, `tst_xcursor`, `themetool_*`; the look of GTK and third-party Qt apps is **assumed** |
 | Daytona Qt style: every control in every state, 1× and 2× | Visual + unit | `tst_stylevisual` (reference images), `tst_bevel`, `tst_colours`, `tst_styleplugin`; text and fonts are **assumed** |
 | Control Panel listing | Unit | `tst_controlpanel`; opening each applet is **assumed** |
@@ -230,6 +236,9 @@ by what they need.
 - [ ] An XEmbed tray icon (Wine, an old GtkStatusIcon app) shows and responds to left and right clicks.
 - [ ] Event sounds play for message boxes and balloons; Sounds Properties can change them.
 - [ ] Apply a Windows `.theme` file in Display Properties: colours, wallpaper and title bars change everywhere, including window frames.
+- [ ] Appearance: click the Menu in the preview, change its Color, Apply: the Start menu, taskbar menus and the window menu (labwc) all change. Save As... a name, open Display Properties again and the scheme is listed and selected.
+- [ ] Plus!: untick Show window contents while dragging, Apply: resizing a window shows an outline (moving stays live, a labwc limit). Log off and on: still an outline.
+- [ ] Plus!: untick Smooth edges of screen fonts, Apply, log off and on: text in the shell, Qt and GTK apps and window titles is not antialiased.
 
 ### HiDPI
 

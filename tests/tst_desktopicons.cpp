@@ -313,6 +313,41 @@ private Q_SLOTS:
         delete file;
     }
 
+    void largeIcons()
+    {
+        QTemporaryDir dir;
+        const QString desktop = dir.filePath(QStringLiteral("Desktop"));
+        QVERIFY(QDir().mkpath(desktop));
+        touch(desktop + QStringLiteral("/a.txt"));
+        Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
+        DesktopIconView view(&settings, nullptr);
+        view.resize(640, 480);
+        QSignalSpy loaded(&view, &DesktopIconView::loaded);
+        view.setDirectory(desktop, dir.filePath(QStringLiteral("Trash/files")));
+        QVERIFY(loaded.wait());
+        QCOMPARE(view.iconSize(), 32);
+        QCOMPARE(view.position(QStringLiteral("a.txt")), QPoint(0, 3 * 75));
+
+        // Plus!'s Use large icons: 48 pixels, NT's 43-pixel gap kept, so the
+        // icons move onto a 91-pixel grid at once.
+        settings.setLargeIcons(true);
+        QCOMPARE(view.iconSize(), 48);
+        QCOMPARE(view.cellSize(), 91);
+        QCOMPARE(view.position(QStringLiteral("/network")), QPoint(0, 91));
+        QCOMPARE(view.position(QStringLiteral("a.txt")), QPoint(0, 3 * 91));
+        // Drawn at that size.
+        view.grab();
+
+        settings.setLargeIcons(false);
+        QCOMPARE(view.iconSize(), 32);
+        QCOMPARE(view.position(QStringLiteral("a.txt")), QPoint(0, 3 * 75));
+
+        // Read from the settings when the desktop starts.
+        settings.setLargeIcons(true);
+        DesktopIconView again(&settings, nullptr);
+        QCOMPARE(again.iconSize(), 48);
+    }
+
     void arrangeAndRemember()
     {
         QTemporaryDir dir;

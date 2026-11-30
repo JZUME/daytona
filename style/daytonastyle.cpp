@@ -119,6 +119,17 @@ namespace {
         return DefaultMenuIconSize;
     }
 
+    // Menus and menu bars are drawn in the scheme's Menu and MenuText
+    // colours, which Qt's palette has no roles for. They are the 3D face
+    // colours in Daytona's own schemes, but a scheme may set them apart.
+    QPalette menuPalette(const QPalette &palette)
+    {
+        QPalette menu = palette;
+        menu.setColor(QPalette::Window, Style::schemeColour(QStringLiteral("Menu")));
+        menu.setColor(QPalette::WindowText, Style::schemeColour(QStringLiteral("MenuText")));
+        return menu;
+    }
+
     int checkColumnWidth(const QStyleOptionMenuItem *item)
     {
         return qMax(item->maxIconWidth, DefaultMenuIconSize) + 2 * MenuCheckMargin;
@@ -149,7 +160,7 @@ void Style::polish(QApplication *application)
 
 void Style::drawMenuItem(const QStyleOptionMenuItem *item, QPainter *painter) const
 {
-    const QPalette &pal = item->palette;
+    const QPalette pal = menuPalette(item->palette);
     const QRect rect = item->rect;
 
     if (item->menuItemType == QStyleOptionMenuItem::Separator) {
@@ -231,7 +242,7 @@ void Style::drawMenuItem(const QStyleOptionMenuItem *item, QPainter *painter) co
 void Style::drawMenuBarItem(
     const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget) const
 {
-    const QPalette &pal = item->palette;
+    const QPalette pal = menuPalette(item->palette);
     // NT 4.0 menu bars are flat: an item is highlighted while its menu is
     // open or while it is chosen with the keyboard, never on mere hover.
     const bool open = item->state & State_Sunken;
@@ -351,7 +362,7 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, 
         Bevel::raised(painter, option->rect, option->palette);
         return;
     case PE_PanelMenu:
-        painter->fillRect(option->rect, option->palette.window());
+        painter->fillRect(option->rect, menuPalette(option->palette).window());
         return;
     case PE_PanelMenuBar:
         // NT menu bars have no frame.
@@ -411,10 +422,8 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
         }
         break;
     case CE_MenuEmptyArea:
-        painter->fillRect(option->rect, option->palette.window());
-        return;
     case CE_MenuBarEmptyArea:
-        painter->fillRect(option->rect, option->palette.window());
+        painter->fillRect(option->rect, menuPalette(option->palette).window());
         return;
     case CE_ShapedFrame: {
         const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option);

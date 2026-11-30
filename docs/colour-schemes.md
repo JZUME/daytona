@@ -72,6 +72,38 @@ shipped ones apply. Only directories Daytona generated (marked with a
 cursors (`.cur`/`.ani`; the Chicago95 cursors stay in use), sounds, screen
 savers, desktop icons, and fonts and window metrics.
 
+## Changing single colours and saving schemes
+
+Display Properties' Appearance tab changes one colour at a time, as NT 4.0's
+did: pick an **Item** (or click it in the preview), then its **Color**,
+**Color 2** (the right-hand end of a title bar, Windows 98's gradient) or
+**Text Color**. Only items whose colours Daytona applies are listed:
+
+| Item | Color | Color 2 | Text Color |
+|---|---|---|---|
+| 3D Objects | ButtonFace (and ButtonLight, ButtonHilight, ButtonShadow, worked out from it) | | ButtonText |
+| Active Title Bar | ActiveTitle | GradientActiveTitle | TitleText |
+| Active Window Border | ActiveBorder | | |
+| Desktop | Background | | |
+| Inactive Title Bar | InactiveTitle | GradientInactiveTitle | InactiveTitleText |
+| Inactive Window Border | InactiveBorder | | |
+| Menu | Menu | | MenuText |
+| Selected Items | Hilight | | HilightText |
+| ToolTip | InfoWindow | | InfoText |
+| Window | Window | | WindowText |
+
+A solid title bar (Color and Color 2 the same, as in NT) stays solid when its
+Color changes; changing Color 2 makes it a gradient. Menus everywhere (the
+Start menu, application menus and labwc's window menu) use Menu and MenuText.
+
+Once a colour changes, no scheme is selected. **Apply** applies the colours
+as they are, under the name "Custom" (written to
+`$XDG_CACHE_HOME/daytona/Custom.theme` and applied from there). **Save As...**
+keeps them as a scheme of their own: a `.theme` file holding only the
+`[Control Panel\Colors]` section, in `$XDG_DATA_HOME/daytona/schemes/<name>.theme`.
+Saved schemes are listed after Daytona's own and can be removed with
+**Delete**. Daytona's own schemes cannot be replaced or deleted.
+
 ## The colour file
 
 `$XDG_CONFIG_HOME/daytona/colors.ini` (normally `~/.config/daytona/colors.ini`)

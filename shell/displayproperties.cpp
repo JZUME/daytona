@@ -6,12 +6,16 @@
 #include "colourscheme.h"
 #include "daytonastyle.h"
 #include "desktop.h"
+#include "keyboardlayout.h"
+#include "labwctheme.h"
 #include "monitorlayout.h"
 #include "outputmanager.h"
+#include "plusoptions.h"
 #include "systemlogo.h"
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
@@ -22,23 +26,30 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QImageReader>
+#include <QInputDialog>
 #include <QIntValidator>
 #include <QLabel>
 #include <QListWidget>
 #include <QLoggingCategory>
+#include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPointer>
 #include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScreen>
+#include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStandardPaths>
+#include <QStyleOption>
 #include <QTabWidget>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -84,12 +95,17 @@ namespace {
     }
 
     // A small NT window frame: raised border, title bar and caption text.
+    QRect titleBarOf(const QRect &window)
+    {
+        return { window.left() + 4, window.top() + 4, window.width() - 8, 16 };
+    }
+
     QRect drawWindow(QPainter *painter, const QRect &rect, const QString &title, bool active,
         const SchemeColours &c, const QPalette &pal)
     {
         painter->fillRect(rect, colourOf(c, active ? "ActiveBorder" : "InactiveBorder"));
         Bevel::raised(painter, rect, pal);
-        const QRect titleBar(rect.left() + 4, rect.top() + 4, rect.width() - 8, 16);
+        const QRect titleBar = titleBarOf(rect);
         painter->fillRect(titleBar, titleBarBrush(c, active, titleBar));
         QFont bold = painter->font();
         bold.setBold(true);
@@ -206,10 +222,148 @@ void DesktopPreview::paintEvent(QPaintEvent *)
         target, m_wallpaper.scaled(target.size(), Qt::IgnoreAspectRatio, Qt::FastTransformation));
 }
 
+QList<AppearanceItemInfo> appearanceItems()
+{
+    // NT's names and order. Application Background (AppWorkspace) and NT's
+    // size-only and font-only items are left out: Daytona applies none of them.
+    using I = AppearanceItem;
+    const auto tr = [](const char *text) {
+        return QCoreApplication::translate("Daytona::DisplayPropertiesDialog", text);
+    };
+    return {
+        { I::ThreeDObjects, tr("3D Objects"), QStringLiteral("ButtonFace"), {},
+            QStringLiteral("ButtonText") },
+        { I::ActiveTitleBar, tr("Active Title Bar"), QStringLiteral("ActiveTitle"),
+            QStringLiteral("GradientActiveTitle"), QStringLiteral("TitleText") },
+        { I::ActiveWindowBorder, tr("Active Window Border"), QStringLiteral("ActiveBorder"), {},
+            {} },
+        { I::Desktop, tr("Desktop"), QStringLiteral("Background"), {}, {} },
+        { I::InactiveTitleBar, tr("Inactive Title Bar"), QStringLiteral("InactiveTitle"),
+            QStringLiteral("GradientInactiveTitle"), QStringLiteral("InactiveTitleText") },
+        { I::InactiveWindowBorder, tr("Inactive Window Border"), QStringLiteral("InactiveBorder"),
+            {}, {} },
+        { I::Menu, tr("Menu"), QStringLiteral("Menu"), {}, QStringLiteral("MenuText") },
+        { I::SelectedItems, tr("Selected Items"), QStringLiteral("Hilight"), {},
+            QStringLiteral("HilightText") },
+        { I::ToolTip, tr("ToolTip"), QStringLiteral("InfoWindow"), {}, QStringLiteral("InfoText") },
+        { I::Window, tr("Window"), QStringLiteral("Window"), {}, QStringLiteral("WindowText") },
+    };
+}
+
+void setItemColour(SchemeColours &colours, const QString &key, const QColor &colour)
+{
+    colours.insert(key, colour);
+    if (key == QLatin1String("ButtonFace")) {
+        // NT's grey (192) gives its white highlight (255) and grey shadow
+        // (128); other colours get lighter and darker shades of themselves.
+        colours.insert(QStringLiteral("ButtonLight"), colour);
+        colours.insert(QStringLiteral("ButtonHilight"), colour.lighter(133));
+        colours.insert(QStringLiteral("ButtonShadow"), colour.darker(150));
+    }
+}
+
+ColourButton::ColourButton(QWidget *parent)
+    : QPushButton(parent)
+{
+    connect(this, &QPushButton::clicked, this, &ColourButton::showColours);
+}
+
+void ColourButton::setColour(const QColor &colour)
+{
+    m_colour = colour;
+    update();
+}
+
+void ColourButton::choose(const QColor &colour)
+{
+    if (!colour.isValid())
+        return;
+    setColour(colour);
+    Q_EMIT colourChosen(colour);
+}
+
+QSize ColourButton::sizeHint() const
+{
+    return { 40, 23 };
+}
+
+void ColourButton::paintEvent(QPaintEvent *event)
+{
+    QPushButton::paintEvent(event);
+    if (!isEnabled() || !m_colour.isValid())
+        return;
+    QPainter painter(this);
+    // The swatch, outlined, and the arrow that says a list opens.
+    const int offset = isDown() ? 1 : 0;
+    const QRect swatch = QRect(5, 5, width() - 22, height() - 10).translated(offset, offset);
+    painter.fillRect(swatch, m_colour);
+    painter.setPen(palette().color(QPalette::ButtonText));
+    painter.drawRect(swatch.adjusted(0, 0, -1, -1));
+    QStyleOption arrow;
+    arrow.initFrom(this);
+    arrow.rect = QRect(width() - 15, 0, 9, height()).translated(offset, offset);
+    style()->drawPrimitive(QStyle::PE_IndicatorArrowDown, &arrow, &painter, this);
+}
+
+void ColourButton::showColours()
+{
+    // NT's list: the 16 basic colours, then Other... for the colour dialog.
+    static const QRgb Basic[]
+        = { 0x000000, 0x800000, 0x008000, 0x808000, 0x000080, 0x800080, 0x008080, 0x808080,
+              0xc0c0c0, 0xff0000, 0x00ff00, 0xffff00, 0x0000ff, 0xff00ff, 0x00ffff, 0xffffff };
+    auto *menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    auto *grid = new QWidget(menu);
+    auto *layout = new QGridLayout(grid);
+    layout->setContentsMargins(4, 4, 4, 4);
+    layout->setSpacing(2);
+    for (int i = 0; i < 16; ++i) {
+        const QColor colour = QColor::fromRgb(Basic[i]);
+        auto *swatch = new QToolButton(grid);
+        swatch->setFixedSize(18, 18);
+        QPixmap pixmap(12, 12);
+        pixmap.fill(colour);
+        swatch->setIcon(QIcon(pixmap));
+        swatch->setIconSize(pixmap.size());
+        swatch->setAutoRaise(colour != m_colour);
+        connect(swatch, &QToolButton::clicked, this, [this, menu, colour] {
+            menu->close();
+            choose(colour);
+        });
+        layout->addWidget(swatch, i / 4, i % 4);
+    }
+    auto *action = new QWidgetAction(menu);
+    action->setDefaultWidget(grid);
+    menu->addAction(action);
+    menu->addSeparator();
+    menu->addAction(tr("&Other..."), this, [this] {
+        const QColor colour = QColorDialog::getColor(m_colour, window(), tr("Color"));
+        choose(colour);
+    });
+    menu->popup(mapToGlobal(QPoint(0, height())));
+}
+
 AppearancePreview::AppearancePreview(QWidget *parent)
     : QWidget(parent)
     , m_colours(standardColours())
 {
+}
+
+std::optional<AppearanceItem> AppearancePreview::itemAt(const QPoint &pos) const
+{
+    for (auto it = m_areas.crbegin(); it != m_areas.crend(); ++it) {
+        if (it->first.contains(pos))
+            return it->second;
+    }
+    return std::nullopt;
+}
+
+void AppearancePreview::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() != Qt::LeftButton)
+        return;
+    if (const std::optional<AppearanceItem> item = itemAt(event->position().toPoint()))
+        Q_EMIT itemClicked(*item);
 }
 
 void AppearancePreview::setColours(const SchemeColours &colours)
@@ -233,24 +387,41 @@ void AppearancePreview::paintEvent(QPaintEvent *)
     const QRect inside = rect().adjusted(2, 2, -2, -2);
     painter.fillRect(inside, c("Background"));
     painter.setClipRect(inside);
+    using I = AppearanceItem;
+    m_areas = { { inside, I::Desktop } };
+    // A window's border, then its title bar and caption buttons on top.
+    const auto addWindow = [this](const QRect &window, bool active) {
+        const QRect title = titleBarOf(window);
+        m_areas.append({ window, active ? I::ActiveWindowBorder : I::InactiveWindowBorder });
+        m_areas.append({ title, active ? I::ActiveTitleBar : I::InactiveTitleBar });
+        m_areas.append({ QRect(title.right() - 46, title.top() + 2, 45, 12), I::ThreeDObjects });
+    };
 
     // Inactive window behind.
+    const QRect inactive(10, 8, 230, 60);
     const QRect inactiveArea
-        = drawWindow(&painter, QRect(10, 8, 230, 60), tr("Inactive Window"), false, m_colours, pal);
+        = drawWindow(&painter, inactive, tr("Inactive Window"), false, m_colours, pal);
     painter.fillRect(inactiveArea, c("AppWorkspace"));
+    addWindow(inactive, false);
+    // Application Background is not an item.
+    m_areas.append({ inactiveArea, std::nullopt });
 
     // Active window with a menu bar and window text.
     const QRect active(20, 30, 250, 128);
     const QRect area = drawWindow(&painter, active, tr("Active Window"), true, m_colours, pal);
+    addWindow(active, true);
     const QRect menu(area.left(), area.top(), area.width(), 18);
     painter.fillRect(menu, c("Menu"));
+    m_areas.append({ menu, I::Menu });
     const QFontMetrics fm(font());
     int x = menu.left() + 6;
     const auto item = [&](const QString &text, const QColor &fg, const QColor &bg) {
         const int w = fm.horizontalAdvance(text) + 12;
         const QRect r(x, menu.top() + 1, w, menu.height() - 2);
-        if (bg.isValid())
+        if (bg.isValid()) {
             painter.fillRect(r, bg);
+            m_areas.append({ r, I::SelectedItems });
+        }
         painter.setPen(fg);
         painter.drawText(r, Qt::AlignCenter, text);
         x += w;
@@ -262,12 +433,14 @@ void AppearancePreview::paintEvent(QPaintEvent *)
         area.left(), menu.bottom() + 2, area.width(), area.bottom() - menu.bottom() - 1);
     painter.fillRect(window, c("Window"));
     Bevel::sunken(&painter, window, pal);
+    m_areas.append({ window, I::Window });
     painter.setPen(c("WindowText"));
     painter.drawText(
         window.adjusted(6, 4, -20, 0), Qt::AlignLeft | Qt::AlignTop, tr("Window Text"));
     // A scroll bar down the right.
     const QRect scroll(window.right() - 17, window.top() + 2, 16, window.height() - 4);
     painter.fillRect(scroll, c("Scrollbar"));
+    m_areas.append({ scroll, I::ThreeDObjects });
     for (const QRect &arrow : { QRect(scroll.left(), scroll.top(), 16, 16),
              QRect(scroll.left(), scroll.bottom() - 15, 16, 16) }) {
         painter.fillRect(arrow, c("ButtonFace"));
@@ -277,6 +450,9 @@ void AppearancePreview::paintEvent(QPaintEvent *)
     // A message box in front.
     const QRect box(130, 96, 160, 64);
     const QRect boxArea = drawWindow(&painter, box, tr("Message Box"), true, m_colours, pal);
+    addWindow(box, true);
+    // The message box's face and its button are 3D objects.
+    m_areas.append({ boxArea, I::ThreeDObjects });
     painter.fillRect(boxArea, c("ButtonFace"));
     painter.setPen(c("ButtonText"));
     painter.drawText(
@@ -297,6 +473,9 @@ DisplayPropertiesDialog::DisplayPropertiesDialog(Settings *settings, QWidget *pa
     tabs->addTab(createBackgroundTab(), tr("Background"));
     tabs->addTab(createScreenSaverTab(), tr("Screen Saver"));
     tabs->addTab(createAppearanceTab(), tr("Appearance"));
+    tabs->addTab(createPlusTab(), tr("Plus!"));
+    // Every tab in one row, as NT: the dialog grows to fit them.
+    tabs->setUsesScrollButtons(false);
     tabs->addTab(createSettingsTab(), tr("Settings"));
 
     auto *ok = new QPushButton(tr("OK"), this);
@@ -441,6 +620,18 @@ QWidget *DisplayPropertiesDialog::createAppearanceTab()
     auto *label = new QLabel(tr("&Scheme:"), page);
     m_schemes = new QComboBox(page);
     label->setBuddy(m_schemes);
+    m_saveScheme = new QPushButton(tr("Save &As..."), page);
+    m_deleteScheme = new QPushButton(tr("&Delete"), page);
+    for (QPushButton *b : { m_saveScheme, m_deleteScheme })
+        b->setMinimumSize(75, 23);
+    connect(m_saveScheme, &QPushButton::clicked, this, [this] {
+        const QString name = m_namePrompt
+            ? m_namePrompt()
+            : QInputDialog::getText(this, tr("Save Scheme"), tr("Save this color scheme as:"));
+        if (!name.trimmed().isEmpty())
+            saveScheme(name);
+    });
+    connect(m_deleteScheme, &QPushButton::clicked, this, &DisplayPropertiesDialog::deleteScheme);
     auto *load = new QPushButton(tr("&Load .theme file..."), page);
     connect(load, &QPushButton::clicked, this, [this] {
         const QString file = QFileDialog::getOpenFileName(this, tr("Load .theme file"),
@@ -449,9 +640,40 @@ QWidget *DisplayPropertiesDialog::createAppearanceTab()
             loadThemeFile(file);
     });
     connect(m_schemes, &QComboBox::currentIndexChanged, this, [this] {
-        updateAppearancePreview();
+        schemeChosen();
         changed();
     });
+
+    // NT's Item list with its Color, Windows 98's Color 2 (the far end of a
+    // title bar gradient) and the colour of the item's text (NT's font
+    // Color).
+    auto *itemLabel = new QLabel(tr("&Item:"), page);
+    m_items = new QComboBox(page);
+    itemLabel->setBuddy(m_items);
+    for (const AppearanceItemInfo &info : appearanceItems())
+        m_items->addItem(info.name, int(info.item));
+    m_colourLabel = new QLabel(tr("C&olor:"), page);
+    m_colour = new ColourButton(page);
+    m_colourLabel->setBuddy(m_colour);
+    m_colour2Label = new QLabel(tr("Color &2:"), page);
+    m_colour2 = new ColourButton(page);
+    m_colour2Label->setBuddy(m_colour2);
+    m_textColourLabel = new QLabel(tr("&Text Color:"), page);
+    m_textColour = new ColourButton(page);
+    m_textColourLabel->setBuddy(m_textColour);
+    connect(m_items, &QComboBox::currentIndexChanged, this,
+        &DisplayPropertiesDialog::updateItemControls);
+    const auto itemInfo = [this] { return appearanceItems().value(m_items->currentIndex()); };
+    connect(m_colour, &ColourButton::colourChosen, this,
+        [this, itemInfo](const QColor &colour) { itemColourChosen(itemInfo().colour, colour); });
+    connect(m_colour2, &ColourButton::colourChosen, this,
+        [this, itemInfo](const QColor &colour) { itemColourChosen(itemInfo().colour2, colour); });
+    connect(
+        m_textColour, &ColourButton::colourChosen, this, [this, itemInfo](const QColor &colour) {
+            itemColourChosen(itemInfo().textColour, colour);
+        });
+    connect(m_appearancePreview, &AppearancePreview::itemClicked, this,
+        &DisplayPropertiesDialog::selectItem);
 
     // Not in NT: the Start button shows the operating system's logo, and
     // this turns it off for Daytona's own (AGENT.md, approved exceptions).
@@ -460,14 +682,80 @@ QWidget *DisplayPropertiesDialog::createAppearanceTab()
 
     auto *row = new QHBoxLayout;
     row->addWidget(m_schemes, 1);
-    row->addWidget(load);
+    row->addWidget(m_saveScheme);
+    row->addWidget(m_deleteScheme);
+    auto *items = new QGridLayout;
+    items->addWidget(itemLabel, 0, 0);
+    items->addWidget(m_items, 1, 0);
+    items->addWidget(m_colourLabel, 0, 1);
+    items->addWidget(m_colour, 1, 1);
+    items->addWidget(m_colour2Label, 0, 2);
+    items->addWidget(m_colour2, 1, 2);
+    items->addWidget(m_textColourLabel, 0, 3);
+    items->addWidget(m_textColour, 1, 3);
+    items->setColumnStretch(0, 1);
+    auto *loadRow = new QHBoxLayout;
+    loadRow->addWidget(load);
+    loadRow->addStretch();
     auto *layout = new QVBoxLayout(page);
     layout->addWidget(m_appearancePreview, 0, Qt::AlignHCenter);
     layout->addWidget(label);
     layout->addLayout(row);
+    layout->addLayout(items);
+    layout->addLayout(loadRow);
     layout->addWidget(m_systemLogo);
     layout->addStretch();
     return page;
+}
+
+QWidget *DisplayPropertiesDialog::createPlusTab()
+{
+    // NT 4.0's Plus! tab, with the visual settings that map to something
+    // Daytona can apply. Its desktop icon picker, "Show icons using all
+    // possible colors" (always) and "Stretch desktop wallpaper to fit the
+    // screen" (the Background tab's Stretch) are left out.
+    auto *page = new QWidget;
+    auto *group = new QGroupBox(tr("Visual settings"), page);
+    m_largeIcons = new QCheckBox(tr("Use &large icons"), group);
+    m_dragFullWindows = new QCheckBox(tr("Show &window contents while dragging"), group);
+    m_fontSmoothing = new QCheckBox(tr("Smooth &edges of screen fonts"), group);
+    auto *groupLayout = new QVBoxLayout(group);
+    for (QCheckBox *box : { m_largeIcons, m_dragFullWindows, m_fontSmoothing }) {
+        connect(box, &QCheckBox::toggled, this, &DisplayPropertiesDialog::changed);
+        groupLayout->addWidget(box);
+    }
+    auto *layout = new QVBoxLayout(page);
+    layout->addWidget(group);
+    layout->addStretch();
+    return page;
+}
+
+void DisplayPropertiesDialog::applyPlus()
+{
+    if (m_settings) {
+        m_settings->setLargeIcons(m_largeIcons->isChecked());
+        const bool full = m_dragFullWindows->isChecked();
+        if (full != m_settings->dragFullWindows()) {
+            m_settings->setDragFullWindows(full);
+            // labwc reads rc.xml again when reconfigured.
+            QString error;
+            if (!writeLabwcRc(labwcConfigDir(), full, &error))
+                qCInfo(lcDisplay) << "Window dragging not changed now:" << error;
+            else
+                reconfigureLabwc();
+        }
+    }
+    const bool smooth = m_fontSmoothing->isChecked();
+    if (smooth != !QFile::exists(fontconfigFilePath())) {
+        QString error;
+        if (!writeFontSmoothing(smooth, &error))
+            qCWarning(lcDisplay) << "Font smoothing not changed:" << error;
+        else if (m_logOnNotice)
+            m_logOnNotice();
+        else
+            QMessageBox::information(this, tr("Display Properties"),
+                tr("The change to font smoothing takes effect the next time you log on."));
+    }
 }
 
 void DisplayPropertiesDialog::prepare()
@@ -493,21 +781,31 @@ void DisplayPropertiesDialog::prepare()
     m_wait->setValue(m_settings ? m_settings->screenSaverWait() : 15);
     updateScreenSaverControls();
 
-    // Appearance: built-in schemes, then loaded .theme files.
-    m_schemes->clear();
-    for (const QString &name : builtInSchemeNames())
-        m_schemes->addItem(name);
-    if (m_settings) {
-        for (const QString &file : m_settings->themeFiles()) {
-            if (QFileInfo::exists(file))
-                m_schemes->addItem(QFileInfo(file).completeBaseName(), file);
-        }
-    }
+    // Appearance: the scheme named in the settings, if its colours are the
+    // ones in use. Otherwise an edited scheme was applied without being
+    // saved: no scheme is selected, as on NT, and its colours are shown.
+    addSchemes();
+    const std::optional<ColourFile> inUse = readColourFile(colourFilePath());
     const QString current = m_settings ? m_settings->colourScheme() : QString();
-    const int index = m_schemes->findText(current);
-    m_schemes->setCurrentIndex(index >= 0 ? index : 0);
+    int index = m_schemes->findText(current);
+    if (index < 0 && !inUse)
+        index = 0;
+    m_schemes->setCurrentIndex(index);
+    schemeChosen();
+    if (inUse && inUse->colours != m_colours) {
+        m_schemes->setCurrentIndex(-1);
+        m_colours = inUse->colours;
+    }
     m_appliedScheme = m_schemes->currentText();
+    m_appliedColours = m_colours;
+    m_deleteScheme->setEnabled(false);
+    schemeChosen();
     m_systemLogo->setChecked(m_settings ? m_settings->systemStartLogo() : true);
+
+    // Plus!
+    m_largeIcons->setChecked(m_settings && m_settings->largeIcons());
+    m_dragFullWindows->setChecked(m_settings ? m_settings->dragFullWindows() : true);
+    m_fontSmoothing->setChecked(!QFile::exists(fontconfigFilePath()));
     // Nothing to choose between when the system has no logo.
     m_systemLogo->setEnabled(!systemLogo().isNull());
 
@@ -564,15 +862,168 @@ WallpaperMode DisplayPropertiesDialog::selectedMode() const
 
 SchemeColours DisplayPropertiesDialog::candidateColours() const
 {
-    const QString file = m_schemes->currentData().toString();
-    if (!file.isEmpty()) {
-        if (const std::optional<ColourScheme> scheme = readThemeFile(file))
+    return m_colours;
+}
+
+namespace {
+
+    // A listed scheme's colours: from its .theme file, or built in.
+    SchemeColours schemeColours(const QComboBox *schemes, int index)
+    {
+        const QString file = schemes->itemData(index).toString();
+        if (!file.isEmpty()) {
+            if (const std::optional<ColourScheme> scheme = readThemeFile(file))
+                return scheme->colours;
+            return standardColours();
+        }
+        if (const std::optional<ColourScheme> scheme = builtInScheme(schemes->itemText(index)))
             return scheme->colours;
         return standardColours();
     }
-    if (const std::optional<ColourScheme> scheme = builtInScheme(m_schemes->currentText()))
-        return scheme->colours;
-    return standardColours();
+
+    constexpr int SavedSchemeRole = Qt::UserRole + 1;
+
+} // namespace
+
+void DisplayPropertiesDialog::addSchemes()
+{
+    // Built-in schemes, then saved ones, then loaded .theme files.
+    const QSignalBlocker block(m_schemes);
+    m_schemes->clear();
+    for (const QString &name : builtInSchemeNames())
+        m_schemes->addItem(name);
+    const QDir saved(userSchemeDirectory());
+    const QFileInfoList files = saved.entryInfoList(
+        { QStringLiteral("*.theme") }, QDir::Files | QDir::Readable, QDir::Name | QDir::IgnoreCase);
+    for (const QFileInfo &file : files) {
+        m_schemes->addItem(file.completeBaseName(), file.absoluteFilePath());
+        m_schemes->setItemData(m_schemes->count() - 1, true, SavedSchemeRole);
+    }
+    if (m_settings) {
+        for (const QString &file : m_settings->themeFiles()) {
+            if (QFileInfo::exists(file) && m_schemes->findData(file) < 0)
+                m_schemes->addItem(QFileInfo(file).completeBaseName(), file);
+        }
+    }
+}
+
+void DisplayPropertiesDialog::schemeChosen()
+{
+    const int index = m_schemes->currentIndex();
+    if (index >= 0)
+        m_colours = schemeColours(m_schemes, index);
+    m_deleteScheme->setEnabled(index >= 0 && m_schemes->itemData(index, SavedSchemeRole).toBool());
+    updateItemControls();
+    updateAppearancePreview();
+}
+
+void DisplayPropertiesDialog::selectItem(AppearanceItem item)
+{
+    m_items->setCurrentIndex(m_items->findData(int(item)));
+}
+
+void DisplayPropertiesDialog::updateItemControls()
+{
+    const AppearanceItemInfo info = appearanceItems().value(m_items->currentIndex());
+    // Controls the item has no use for are greyed out, as on NT.
+    const auto show = [this](QLabel *label, ColourButton *button, const QString &key) {
+        label->setEnabled(!key.isEmpty());
+        button->setEnabled(!key.isEmpty());
+        button->setColour(
+            key.isEmpty() ? QColor() : colourOf(m_colours, key.toLatin1().constData()));
+    };
+    show(m_colourLabel, m_colour, info.colour);
+    show(m_colour2Label, m_colour2, info.colour2);
+    show(m_textColourLabel, m_textColour, info.textColour);
+}
+
+void DisplayPropertiesDialog::itemColourChosen(const QString &key, const QColor &colour)
+{
+    if (key.isEmpty() || !colour.isValid())
+        return;
+    // A solid title bar (both ends the same colour, as NT) stays solid when
+    // its Color changes; Color 2 then makes it a gradient.
+    for (const auto &[title, gradient] : { std::pair { "ActiveTitle", "GradientActiveTitle" },
+             std::pair { "InactiveTitle", "GradientInactiveTitle" } }) {
+        if (key == QLatin1String(title)
+            && m_colours.value(QLatin1String(gradient)) == m_colours.value(key))
+            m_colours.insert(QLatin1String(gradient), colour);
+    }
+    setItemColour(m_colours, key, colour);
+    // An edited scheme is no longer the one listed, until saved.
+    {
+        const QSignalBlocker block(m_schemes);
+        m_schemes->setCurrentIndex(-1);
+    }
+    m_deleteScheme->setEnabled(false);
+    updateItemControls();
+    updateAppearancePreview();
+    changed();
+}
+
+bool DisplayPropertiesDialog::confirm(const QString &question)
+{
+    if (m_confirmQuestion)
+        return m_confirmQuestion(question);
+    return QMessageBox::question(this, tr("Display Properties"), question,
+               QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        == QMessageBox::Yes;
+}
+
+bool DisplayPropertiesDialog::saveScheme(const QString &requested)
+{
+    const QString name = requested.trimmed();
+    // The name becomes the file name: nothing that leaves the directory.
+    if (name.isEmpty() || name.size() > 100 || name.contains(QLatin1Char('/'))
+        || name.startsWith(QLatin1Char('.'))) {
+        QMessageBox::warning(this, tr("Save Scheme"),
+            tr("A scheme name cannot be empty, start with a period or contain a slash."));
+        return false;
+    }
+    for (const QString &builtIn : builtInSchemeNames()) {
+        if (builtIn.compare(name, Qt::CaseInsensitive) == 0) {
+            QMessageBox::warning(this, tr("Save Scheme"),
+                tr("%1 is one of Daytona's own schemes and cannot be replaced. Choose another "
+                   "name.")
+                    .arg(builtIn));
+            return false;
+        }
+    }
+    const QString path = QDir(userSchemeDirectory()).filePath(name + QStringLiteral(".theme"));
+    if (QFileInfo::exists(path)
+        && !confirm(tr("A scheme called %1 already exists. Do you want to replace it?").arg(name)))
+        return false;
+    QString error;
+    if (!writeSchemeThemeFile(path, m_colours, &error)) {
+        QMessageBox::warning(
+            this, tr("Save Scheme"), tr("The scheme could not be saved: %1").arg(error));
+        return false;
+    }
+    addSchemes();
+    m_schemes->setCurrentIndex(m_schemes->findData(QFileInfo(path).absoluteFilePath()));
+    return true;
+}
+
+void DisplayPropertiesDialog::deleteScheme()
+{
+    const int index = m_schemes->currentIndex();
+    if (index < 0 || !m_schemes->itemData(index, SavedSchemeRole).toBool())
+        return;
+    const QString name = m_schemes->itemText(index);
+    if (!confirm(tr("Are you sure you want to delete the scheme %1?").arg(name)))
+        return;
+    if (!QFile::remove(m_schemes->itemData(index).toString())) {
+        QMessageBox::warning(this, tr("Delete Scheme"), tr("%1 could not be deleted.").arg(name));
+        return;
+    }
+    // Its colours stay in the preview, as on NT, under no scheme.
+    {
+        const QSignalBlocker block(m_schemes);
+        m_schemes->removeItem(index);
+        m_schemes->setCurrentIndex(-1);
+    }
+    m_deleteScheme->setEnabled(false);
+    changed();
 }
 
 void DisplayPropertiesDialog::updateBackgroundPreview()
@@ -587,9 +1038,7 @@ void DisplayPropertiesDialog::updateBackgroundPreview()
 
 void DisplayPropertiesDialog::updateAppearancePreview()
 {
-    if (m_preparing)
-        return;
-    m_appearancePreview->setColours(candidateColours());
+    m_appearancePreview->setColours(m_colours);
 }
 
 void DisplayPropertiesDialog::changed()
@@ -621,11 +1070,22 @@ void DisplayPropertiesDialog::apply()
         m_settings->setScreenSaverPassword(m_password->isChecked());
         m_settings->setScreenSaver(ScreenSaver(m_screenSaver->currentData().toInt()));
     }
+    applyPlus();
 
     // Colour scheme: the theme tool writes colors.ini and the labwc and GTK
-    // themes. Run without a shell and without waiting.
-    if (m_schemes->currentText() != m_appliedScheme) {
-        const QString file = m_schemes->currentData().toString();
+    // themes. Run without a shell and without waiting. An edited scheme
+    // that was not saved goes to the tool as a .theme file of its own,
+    // named Custom.
+    const bool unsaved = m_schemes->currentIndex() < 0;
+    if (m_schemes->currentText() != m_appliedScheme || m_colours != m_appliedColours) {
+        QString file = m_schemes->currentData().toString();
+        if (unsaved) {
+            file = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation))
+                       .filePath(QStringLiteral("daytona/Custom.theme"));
+            QString error;
+            if (!writeSchemeThemeFile(file, m_colours, &error))
+                qCWarning(lcDisplay) << "Cannot write" << file << error;
+        }
         const QStringList arguments = file.isEmpty()
             ? QStringList { QStringLiteral("apply"), QStringLiteral("--scheme"),
                   m_schemes->currentText() }
@@ -633,10 +1093,12 @@ void DisplayPropertiesDialog::apply()
         auto *process = new QProcess(this);
         process->setProcessChannelMode(QProcess::ForwardedChannels);
         connect(process, &QProcess::finished, this,
-            [this, process, file](int code, QProcess::ExitStatus status) {
+            [this, process, file, unsaved](int code, QProcess::ExitStatus status) {
                 process->deleteLater();
                 const bool ok = status == QProcess::NormalExit && code == 0;
-                if (ok && !file.isEmpty() && m_settings)
+                // Saved schemes are listed from their folder already.
+                const bool listed = file.startsWith(userSchemeDirectory() + QLatin1Char('/'));
+                if (ok && !file.isEmpty() && !unsaved && !listed && m_settings)
                     m_settings->addThemeFile(file);
                 if (!ok)
                     qCWarning(lcDisplay) << "daytona-themetool failed with exit code" << code;
@@ -652,6 +1114,7 @@ void DisplayPropertiesDialog::apply()
             });
         process->start(m_themeTool, arguments);
         m_appliedScheme = m_schemes->currentText();
+        m_appliedColours = m_colours;
     }
     applyScreen();
     m_apply->setEnabled(false);

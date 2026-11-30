@@ -36,6 +36,8 @@ namespace {
     const QString KeyScheme = QStringLiteral("Appearance/ColourScheme");
     const QString KeyThemeFiles = QStringLiteral("Appearance/ThemeFiles");
     const QString KeySystemLogo = QStringLiteral("Appearance/SystemStartLogo");
+    // Read by daytona-session too (daytona-shell --labwc-rc).
+    const QString KeyDragFullWindows = QStringLiteral("Appearance/DragFullWindows");
     const QString KeyScreenSaver = QStringLiteral("ScreenSaver/Saver");
     const QString KeyScreenSaverWait = QStringLiteral("ScreenSaver/Wait");
     const QString KeyScreenSaverPassword = QStringLiteral("ScreenSaver/PasswordProtected");
@@ -494,6 +496,28 @@ bool Settings::lockDisablesCtrlAltDelete() const
 void Settings::setLockDisablesCtrlAltDelete(bool disable)
 {
     write(KeyLockNoCtrlAltDelete, disable);
+}
+
+const QString Settings::LargeIconsKey = QStringLiteral("Desktop/LargeIcons");
+
+bool Settings::largeIcons() const
+{
+    return readBool(LargeIconsKey, false);
+}
+
+void Settings::setLargeIcons(bool large)
+{
+    write(LargeIconsKey, large);
+}
+
+bool Settings::dragFullWindows() const
+{
+    return readBool(KeyDragFullWindows, true);
+}
+
+void Settings::setDragFullWindows(bool full)
+{
+    write(KeyDragFullWindows, full);
 }
 
 bool Settings::systemStartLogo() const

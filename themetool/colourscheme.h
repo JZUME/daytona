@@ -47,4 +47,15 @@ std::optional<ColourScheme> readThemeFile(const QString &path);
 // The same, from bytes; themeDir is where referenced files are looked for.
 ColourScheme parseTheme(const QByteArray &data, const QString &name, const QString &themeDir);
 
+// A .theme file holding only a colour scheme: the [Control Panel\Colors]
+// section, every key in Windows order. readThemeFile() reads it back.
+QByteArray schemeThemeFile(const SchemeColours &colours);
+// Writes schemeThemeFile() to path atomically, creating its directory.
+bool writeSchemeThemeFile(
+    const QString &path, const SchemeColours &colours, QString *error = nullptr);
+
+// Where colour schemes saved in Display Properties (Save As...) are kept:
+// $XDG_DATA_HOME/daytona/schemes, one "<name>.theme" file each.
+QString userSchemeDirectory();
+
 } // namespace Daytona

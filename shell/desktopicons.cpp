@@ -35,13 +35,11 @@ namespace Daytona {
 
 namespace {
 
-    constexpr int Cell = DesktopIconView::CellSize;
-    constexpr int IconPx = DesktopIconView::IconSize;
     // Text in a label wraps at this width: a little wider than the spacing,
     // as today's fonts are wider than MS Sans Serif, so "Network
     // Neighborhood" still fits on two lines. Unselected labels show at most
     // two lines.
-    constexpr int LabelTextWidth = Cell + 4;
+    constexpr int LabelTextWidth = DesktopIconView::CellSize + 4;
     constexpr int MaxLabelLines = 2;
 
     QStringList wrapLabel(
@@ -130,13 +128,13 @@ QPixmap desktopIconImage(const QIcon &icon, int size, qreal ratio)
     return image;
 }
 
-QPoint desktopGridCell(const QRect &area, int index)
+QPoint desktopGridCell(const QRect &area, int index, int Cell)
 {
     const int rows = std::max(1, area.height() / Cell);
     return area.topLeft() + QPoint((index / rows) * Cell, (index % rows) * Cell);
 }
 
-QPoint nearestGridCell(const QRect &area, const QPoint &point)
+QPoint nearestGridCell(const QRect &area, const QPoint &point, int Cell)
 {
     const int rows = std::max(1, area.height() / Cell);
     const int columns = std::max(1, area.width() / Cell);
@@ -156,6 +154,12 @@ DesktopIconView::DesktopIconView(Settings *settings, QAction *properties, QWidge
     if (m_settings) {
         m_positions = m_settings->desktopIconPositions();
         m_autoArrange = m_settings->desktopAutoArrange();
+        setLargeIcons(m_settings->largeIcons());
+        // Display Properties' Plus! tab.
+        connect(m_settings, &Settings::changed, this, [this](const QString &key) {
+            if (key.isEmpty() || key == Settings::LargeIconsKey)
+                setLargeIcons(m_settings->largeIcons());
+        });
     }
 
     // NT's desktop menu.
@@ -373,19 +377,19 @@ void DesktopIconView::layoutIcons()
             continue;
         }
         icon.pos = clampToArea(*saved);
-        used.append(QRect(icon.pos, QSize(Cell, Cell)));
+        used.append(QRect(icon.pos, QSize(m_cell, m_cell)));
     }
     // The rest fill free grid cells, down each column from the top left.
     int cell = 0;
     for (int i : std::as_const(unplaced)) {
         QPoint pos;
         for (;; ++cell) {
-            pos = desktopGridCell(area, cell);
-            const QRect candidate(pos + QPoint(1, 1), QSize(Cell - 2, Cell - 2));
+            pos = desktopGridCell(area, cell, m_cell);
+            const QRect candidate(pos + QPoint(1, 1), QSize(m_cell - 2, m_cell - 2));
             const bool free = std::none_of(used.cbegin(), used.cend(),
                 [&candidate](const QRect &r) { return r.intersects(candidate); });
             // Past the right edge, stack in the last cell rather than lose it.
-            if (free || pos.x() + Cell > area.right() + 1)
+            if (free || pos.x() + m_cell > area.right() + 1)
                 break;
         }
         m_icons[i].pos = clampToArea(pos);
@@ -440,8 +444,38 @@ int DesktopIconView::indexOf(const QString &key) const
 QPoint DesktopIconView::clampToArea(const QPoint &pos) const
 {
     const QRect area = iconArea();
-    return { std::clamp(pos.x(), area.left(), std::max(area.left(), area.right() + 1 - Cell)),
-        std::clamp(pos.y(), area.top(), std::max(area.top(), area.bottom() + 1 - Cell)) };
+    return { std::clamp(pos.x(), area.left(), std::max(area.left(), area.right() + 1 - m_cell)),
+        std::clamp(pos.y(), area.top(), std::max(area.top(), area.bottom() + 1 - m_cell)) };
+}
+
+void DesktopIconView::setLargeIcons(bool large)
+{
+    const int size = large ? LargeIconSize : IconSize;
+    if (size == m_iconSize)
+        return;
+    // NT's spacing is the gap between icons, so the grid grows with them.
+    const int cell = size + IconSpacing;
+    // Placed icons keep their place on the new grid: positions scale with
+    // it, so icons in grid cells stay in the same cells, and changing back
+    // puts every icon where it was.
+    const QPoint origin = iconArea().topLeft();
+    const auto scaled = [&](const QPoint &pos) {
+        const QPoint offset = pos - origin;
+        return origin
+            + QPoint(qRound(qreal(offset.x()) * cell / m_cell),
+                qRound(qreal(offset.y()) * cell / m_cell));
+    };
+    for (QPoint &pos : m_positions)
+        pos = scaled(pos);
+    m_iconSize = size;
+    m_cell = cell;
+    for (Icon &icon : m_icons)
+        icon.image = QPixmap();
+    if (!m_icons.isEmpty()) {
+        layoutIcons();
+        savePositions();
+    }
+    update();
 }
 
 QRect DesktopIconView::iconRect(const Icon &icon) const
@@ -449,7 +483,7 @@ QRect DesktopIconView::iconRect(const Icon &icon) const
     QPoint pos = icon.pos;
     if (m_dragging && icon.selected)
         pos = clampToArea(pos + m_dragDelta);
-    return { pos + QPoint((Cell - IconPx) / 2, 2), QSize(IconPx, IconPx) };
+    return { pos + QPoint((m_cell - m_iconSize) / 2, 2), QSize(m_iconSize, m_iconSize) };
 }
 
 bool DesktopIconView::showsFullLabel(int index) const
@@ -526,13 +560,14 @@ void DesktopIconView::paintEvent(QPaintEvent *event)
             return;
         }
         if (icon.imageRatio != ratio || icon.image.isNull()) {
-            icon.image = desktopIconImage(icon.icon, IconPx, ratio);
+            icon.image = desktopIconImage(icon.icon, m_iconSize, ratio);
             if (icon.item.isLink) {
                 // NT's shortcut arrow, in the bottom left corner.
-                const QPixmap arrow = desktopIconImage(
-                    QIcon::fromTheme(QStringLiteral("emblem-symbolic-link")), IconPx / 2, ratio);
+                const QPixmap arrow
+                    = desktopIconImage(QIcon::fromTheme(QStringLiteral("emblem-symbolic-link")),
+                        m_iconSize / 2, ratio);
                 QPainter overlay(&icon.image);
-                overlay.drawPixmap(QPoint(0, IconPx / 2), arrow);
+                overlay.drawPixmap(QPoint(0, m_iconSize / 2), arrow);
             }
             icon.imageRatio = ratio;
         }
@@ -712,10 +747,10 @@ void DesktopIconView::mouseReleaseEvent(QMouseEvent *event)
         if (m_autoArrange) {
             // Auto Arrange keeps the grid; the drop sets the new order.
             const QRect area = iconArea();
-            const int rows = std::max(1, area.height() / Cell);
-            const auto slot = [&area, rows](const QPoint &p) {
-                const QPoint cell = nearestGridCell(area, p) - area.topLeft();
-                return (cell.x() / Cell) * rows + cell.y() / Cell;
+            const int rows = std::max(1, area.height() / m_cell);
+            const auto slot = [this, &area, rows](const QPoint &p) {
+                const QPoint cell = nearestGridCell(area, p, m_cell) - area.topLeft();
+                return (cell.x() / m_cell) * rows + cell.y() / m_cell;
             };
             QList<Icon> icons = m_icons;
             std::stable_sort(icons.begin(), icons.end(),
@@ -1093,11 +1128,11 @@ void DesktopIconView::placeNew(const QStringList &names)
     // Pasted at the menu's position, one under another, as NT did; from the
     // keyboard, in the next free places.
     if (m_newItemPoint) {
-        QPoint pos = *m_newItemPoint - QPoint(Cell / 2, IconPx / 2);
+        QPoint pos = *m_newItemPoint - QPoint(m_cell / 2, m_iconSize / 2);
         for (const QString &name : names) {
             m_positions.insert(name, clampToArea(pos));
             m_pending.append(name);
-            pos.ry() += Cell;
+            pos.ry() += m_cell;
         }
     }
     reload();
@@ -1159,7 +1194,7 @@ void DesktopIconView::startRename(int index)
     const int dot = item.isDir ? -1 : int(m_renameEditor->text().lastIndexOf(QLatin1Char('.')));
     m_renameEditor->setSelection(0, dot > 0 ? dot : int(m_renameEditor->text().size()));
     const QRect label = labelRect(m_icons.at(index));
-    const int width = std::max(Cell, label.width() + 8);
+    const int width = std::max(m_cell, label.width() + 8);
     m_renameEditor->setGeometry(label.center().x() - width / 2, label.top() - 2, width,
         m_renameEditor->sizeHint().height());
     connect(m_renameEditor, &QLineEdit::editingFinished, this, [this] { finishRename(true); });
@@ -1325,15 +1360,15 @@ void DesktopIconView::lineUp()
         return pa.x() != pb.x() ? pa.x() < pb.x() : pa.y() < pb.y();
     });
     QList<QPoint> taken;
-    const int rows = std::max(1, area.height() / Cell);
-    const int columns = std::max(1, area.width() / Cell);
+    const int rows = std::max(1, area.height() / m_cell);
+    const int columns = std::max(1, area.width() / m_cell);
     for (int i : std::as_const(order)) {
         const QPoint want = m_icons.at(i).pos;
-        QPoint best = nearestGridCell(area, want);
+        QPoint best = nearestGridCell(area, want, m_cell);
         if (taken.contains(best)) {
             qint64 bestDistance = -1;
             for (int c = 0; c < rows * columns; ++c) {
-                const QPoint cell = desktopGridCell(area, c);
+                const QPoint cell = desktopGridCell(area, c, m_cell);
                 if (taken.contains(cell))
                     continue;
                 const QPoint d = cell - want;

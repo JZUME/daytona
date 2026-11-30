@@ -36,6 +36,8 @@ add_library(daytona-shell-core STATIC
     displayproperties.cpp
     displayproperties.h
     endsession.cpp
+    plusoptions.cpp
+    plusoptions.h
     endsession.h
     eventsounds.cpp
     eventsounds.h
