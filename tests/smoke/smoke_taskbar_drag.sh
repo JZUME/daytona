@@ -18,8 +18,14 @@ first=150
 second=300
 dropped="$XDG_RUNTIME_DIR/dropped"
 ini="$XDG_CONFIG_HOME/daytona/daytona.ini"
-trap 'echo "failed at line $LINENO" >&2; wlrctl toplevel list >&2 || true' ERR
+trap 'echo "failed at line $LINENO" >&2; wlrctl toplevel list >&2 || true; grep -E "data_device|data_offer|activate|wl_pointer.(enter|leave|button)" "$XDG_RUNTIME_DIR/shell.log" | tail -n 60 >&2 || true' ERR
 
+wait_for_pixels 15 512 "$middle" '#c0c0c0'
+# TEMPORARY: the shell again, with its Wayland traffic logged.
+kill "$(session_shell)"
+sleep 1
+WAYLAND_DEBUG=client daytona-shell >"$XDG_RUNTIME_DIR/shell.log" 2>&1 &
+sleep 2
 wait_for_pixels 15 512 "$middle" '#c0c0c0'
 daytona-smoke-window --title Target --drop "$dropped" &
 target=$!
