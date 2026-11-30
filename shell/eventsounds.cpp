@@ -2,7 +2,6 @@
 
 #include "eventsounds.h"
 
-#include "applicationindex.h"
 #include "gtktheme.h"
 #include "settings.h"
 
@@ -84,7 +83,10 @@ void EventSounds::setScheme(const SoundScheme &scheme)
 
 void EventSounds::loadScheme(Finished ready)
 {
-    const GtkSoundSettings gtk = readGtkSoundSettings(gtkSettingsPath());
+    // Daytona's own settings.ini, else the user's (which GTK reads too).
+    GtkSoundSettings gtk = readGtkSoundSettings(gtkSettingsPath());
+    if (!gtk.theme && !gtk.enabled)
+        gtk = readGtkSoundSettings(userGtkSettingsPath());
     if (gtk.theme) {
         setScheme({ *gtk.theme, gtk.enabled.value_or(true) });
         ready();
@@ -145,16 +147,9 @@ void EventSounds::saveScheme(const SoundScheme &scheme)
     QString error;
     if (!writeGtkSoundSettings(gtkSettingsPath(), m_scheme, &error))
         qCWarning(lcSounds) << "Cannot save the sound theme:" << error;
-    // GTK 3 on Wayland, libcanberra's GTK module and GSound read GSettings.
-    // Without gsettings (or its schema) there is nothing more to tell.
-    const QString program = gsettings();
-    if (program.isEmpty())
-        return;
-    startProgram(program,
-        { QStringLiteral("set"), GSettingsSchema, QStringLiteral("theme-name"), m_scheme.theme });
-    startProgram(program,
-        { QStringLiteral("set"), GSettingsSchema, QStringLiteral("event-sounds"),
-            m_scheme.enabled ? QStringLiteral("true") : QStringLiteral("false") });
+    // GSettings' org.gnome.desktop.sound is left alone: it has no
+    // per-session scope, so writing it would change GNOME's (and every
+    // other desktop's) sounds too.
 }
 
 void EventSounds::play(const QString &name, Finished finished)

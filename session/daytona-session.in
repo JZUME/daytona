@@ -15,6 +15,12 @@ export XDG_MENU_PREFIX="${XDG_MENU_PREFIX:-daytona-}"
 # colour scheme), and everything uses the Windows 95 cursors. Set here, for
 # this session only, so other desktops' settings are left alone.
 export GTK_THEME=Daytona
+# GTK reads settings.ini from every configuration directory, the user's own
+# last (and winning). Daytona writes its icon, cursor and sound themes for
+# GTK to a directory of its own, first here, so they apply in this session
+# only, and ~/.config/gtk-3.0/settings.ini, which every desktop reads, is
+# left to the user. The shell and daytona-themetool use the same directory.
+export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/daytona/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 # Qt 6 applications use the Daytona style (Qt 5 ones cannot load it; see
 # docs/third-party-apps.md).
 export QT_STYLE_OVERRIDE=daytona

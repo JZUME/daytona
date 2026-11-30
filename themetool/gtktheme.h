@@ -31,12 +31,23 @@ bool writeGtkTheme(
     const QString &dir, const SchemeColours &colours, const QString &chicagoCss, QString *error);
 bool removeGtkTheme(const QString &dir, QString *error);
 
-// $XDG_CONFIG_HOME/gtk-3.0/settings.ini
+// $XDG_CONFIG_HOME/daytona/xdg: a configuration directory only the Daytona
+// session reads. daytona-session puts it first in XDG_CONFIG_DIRS, so GTK
+// reads the settings.ini Daytona writes there in Daytona sessions only, and
+// the user's own $XDG_CONFIG_HOME/gtk-3.0/settings.ini, which every desktop
+// reads, still wins over it.
+QString sessionConfigDir();
+
+// The settings.ini Daytona writes: sessionConfigDir()/gtk-3.0/settings.ini.
 QString gtkSettingsPath();
 
+// The user's own $XDG_CONFIG_HOME/gtk-3.0/settings.ini, which Daytona 0.3 and
+// earlier wrote to. Daytona only reads it now, and moves its own old values
+// out of it once (moveDaytonaGtkSettings).
+QString userGtkSettingsPath();
+
 // Sets the icon and cursor themes in a GTK settings.ini, keeping everything
-// else in it. The first time Daytona changes an existing file, the original
-// is kept next to it as settings.ini.daytona-backup.
+// else in it.
 bool setGtkSettings(const QString &path, const QString &iconTheme, const QString &cursorTheme,
     QString *error = nullptr);
 // Sets the cursor theme and size in a GTK settings.ini in the same way.
@@ -46,5 +57,22 @@ bool setGtkCursorSettings(
 // way. A file that already has these values is not written.
 bool setGtkSettingValues(const QString &path, const QList<QPair<QByteArray, QByteArray>> &values,
     QString *error = nullptr);
+
+// The [Settings] group of a GTK settings.ini, key by key; empty when the file
+// is missing or unreadable.
+QList<QPair<QByteArray, QByteArray>> readGtkSettingValues(const QString &path);
+
+// Moves what an older Daytona wrote to the user's settings.ini (userPath) to
+// Daytona's own (sessionPath), so other desktops stop getting it: the
+// Chicago95 icon theme, Daytona's cursor theme and its size, and the sound
+// theme and event sounds setting. A key is only taken when it still holds
+// what Daytona wrote: the icon and cursor themes only with Daytona's values,
+// and nothing the user had before Daytona first changed the file (as
+// settings.ini.daytona-backup, which that Daytona kept, shows). Values
+// already in sessionPath are kept. A file left with nothing but what Daytona
+// created is removed. Returns false, changing nothing, when a file cannot
+// be written.
+bool moveDaytonaGtkSettings(
+    const QString &userPath, const QString &sessionPath, QString *error = nullptr);
 
 } // namespace Daytona

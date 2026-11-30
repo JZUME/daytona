@@ -102,7 +102,8 @@ void applyWallpaper(const Daytona::ColourScheme &scheme)
 }
 
 // GTK 3 applications: the Daytona GTK theme in the scheme's colours, and the
-// Chicago95 icon theme and Daytona's cursor theme in settings.ini.
+// Chicago95 icon theme and Daytona's cursor theme in Daytona's own
+// settings.ini (read in Daytona sessions only).
 void applyGtk(const Daytona::ColourScheme &scheme, bool standard)
 {
     QString error;

@@ -3,16 +3,16 @@
 
 # Programs that D-Bus or systemd start (portal dialogs such as the file
 # chooser, D-Bus-activated applications, systemd user services) get the
-# Daytona theme and desktop name too: add them to the activation
-# environment, beside the variables labwc adds itself, when labwc does (see
-# daytona-session). The labwc shutdown file takes them out again.
+# Daytona theme, desktop name and GTK settings (XDG_CONFIG_DIRS) too: add
+# them to the activation environment, beside the variables labwc adds
+# itself, when labwc does (see daytona-session). The labwc shutdown file takes them out again.
 case "$(echo "${LABWC_UPDATE_ACTIVATION_ENV:-}" | tr '[:upper:]' '[:lower:]')" in
 1 | true | yes | on)
     if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
         dbus-update-activation-environment \
-            GTK_THEME QT_STYLE_OVERRIDE XDG_SESSION_DESKTOP >/dev/null 2>&1
+            GTK_THEME QT_STYLE_OVERRIDE XDG_SESSION_DESKTOP XDG_CONFIG_DIRS >/dev/null 2>&1
         systemctl --user import-environment \
-            GTK_THEME QT_STYLE_OVERRIDE XDG_SESSION_DESKTOP >/dev/null 2>&1
+            GTK_THEME QT_STYLE_OVERRIDE XDG_SESSION_DESKTOP XDG_CONFIG_DIRS >/dev/null 2>&1
         # When Daytona looks after IBus (see daytona-session), the X session
         # scripts may already have put im-config's variables in the
         # activation environment; take out the ones the session took out.

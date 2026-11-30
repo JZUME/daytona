@@ -120,6 +120,18 @@ set_tests_properties(smoke_screen_scale PROPERTIES
     TIMEOUT 90
     ENVIRONMENT "DAYTONA_SMOKE_CONFIG=${CMAKE_CURRENT_SOURCE_DIR}/screen-scale.ini")
 
+# Daytona's GTK settings stay in the Daytona session (issue #47): an older
+# Daytona's values move out of the user's settings.ini at start-up, and a
+# colour scheme leaves that file and GSettings alone.
+add_test(NAME smoke_gtk_settings
+    COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-session.sh ${SMOKE_PREFIX} 60
+        ${CMAKE_CURRENT_SOURCE_DIR}/smoke_gtk_settings.sh)
+set_tests_properties(smoke_gtk_settings PROPERTIES
+    FIXTURES_REQUIRED smoke
+    LABELS smoke
+    TIMEOUT 90
+    ENVIRONMENT "DAYTONA_SMOKE_CONFIG=${CMAKE_CURRENT_SOURCE_DIR}/gtk-settings/daytona.ini;DAYTONA_SMOKE_GTK=${CMAKE_CURRENT_SOURCE_DIR}/gtk-settings/gtk-3.0")
+
 # A saved monitor arrangement, switched-off screen and primary monitor are
 # restored at login, with three outputs.
 add_test(NAME smoke_screen_layout

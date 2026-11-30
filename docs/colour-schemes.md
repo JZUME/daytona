@@ -54,11 +54,16 @@ still names it is changed to Daytona Classic once, by the settings migration
   Daytona Classic colours.
 - **GTK icons and cursors:** sets `gtk-icon-theme-name=Chicago95`,
   `gtk-cursor-theme-name=Daytona Cursors` and `gtk-cursor-theme-size` (the
-  pointer scheme's size) in `$XDG_CONFIG_HOME/gtk-3.0/settings.ini`, keeping
-  the rest of the file. Once that file names a cursor theme, the shell keeps
-  its cursor size in step with Mouse Properties at each log on. The
-  first time it changes an existing file, the original is kept as
-  `settings.ini.daytona-backup`. On systems with GNOME's
+  pointer scheme's size) in `$XDG_CONFIG_HOME/daytona/xdg/gtk-3.0/settings.ini`,
+  keeping the rest of the file. daytona-session puts `$XDG_CONFIG_HOME/daytona/xdg`
+  first in `XDG_CONFIG_DIRS`, so GTK reads that file in Daytona sessions only;
+  other desktops are not affected, and the user's own
+  `$XDG_CONFIG_HOME/gtk-3.0/settings.ini` still wins over it. Daytona never
+  writes the user's own file. Once Daytona's file names a cursor theme, the
+  shell keeps its cursor size in step with Mouse Properties at each log on.
+  Daytona 0.3 and earlier wrote these keys to the user's own file; the first
+  start of a newer Daytona moves the ones that still hold Daytona's values to
+  its own file (settings version 2, see [settings.md](settings.md)). On systems with GNOME's
   `org.gnome.desktop.interface` settings schema installed, GTK on Wayland can read those
   instead; Daytona does not change them.
 - **Wallpaper:** copies a `.theme` file's wallpaper to

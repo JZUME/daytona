@@ -30,7 +30,7 @@ while true; do
 done
 
 for expected in GTK_THEME=Daytona QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=Daytona \
-    "WAYLAND_DISPLAY=$WAYLAND_DISPLAY"; do
+    "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" "XDG_CONFIG_DIRS=$XDG_CONFIG_DIRS"; do
     if ! grep -qxF "$expected" "$file"; then
         echo "activation environment lacks $expected:" >&2
         cat "$file" >&2
