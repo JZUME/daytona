@@ -20,6 +20,7 @@
 #include <QPalette>
 #include <QTimer>
 #include <QWidget>
+#include <cstdio>
 
 namespace {
 
@@ -38,11 +39,14 @@ protected:
         auto *data = new QMimeData;
         data->setText(QStringLiteral("smoke"));
         drag->setMimeData(data);
-        drag->exec(Qt::CopyAction);
+        std::fprintf(stderr, "testwindow: drag started\n");
+        const Qt::DropAction action = drag->exec(Qt::CopyAction);
+        std::fprintf(stderr, "testwindow: drag ended, action %d\n", int(action));
     }
 
     void dragEnterEvent(QDragEnterEvent *event) override
     {
+        std::fprintf(stderr, "testwindow: drag entered %s\n", qPrintable(windowTitle()));
         if (!dropFile.isEmpty() && event->mimeData()->hasText())
             event->acceptProposedAction();
     }

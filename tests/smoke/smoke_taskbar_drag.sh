@@ -18,6 +18,7 @@ first=150
 second=300
 dropped="$XDG_RUNTIME_DIR/dropped"
 ini="$XDG_CONFIG_HOME/daytona/daytona.ini"
+trap 'echo "failed at line $LINENO" >&2; wlrctl toplevel list >&2 || true' ERR
 
 wait_for_pixels 15 512 "$middle" '#c0c0c0'
 daytona-smoke-window --title Target --drop "$dropped" &
