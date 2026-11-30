@@ -42,7 +42,7 @@ public:
     // NT's default icon spacing at 96 dpi: 32-pixel icons 43 pixels apart.
     static constexpr int CellSize = 75;
     static constexpr int IconSize = 32;
-    // Plus!'s "Use large icons": 48-pixel icons, the same gap apart.
+    // the Effects tab's "Use large icons": 48-pixel icons, the same gap apart.
     static constexpr int LargeIconSize = 48;
     static constexpr int IconSpacing = CellSize - IconSize;
 
@@ -59,7 +59,7 @@ public:
     // The icons in their order, and where each is.
     QList<DesktopItem> items() const;
     QPoint position(const QString &key) const;
-    // Plus!'s "Use large icons" (Settings::largeIcons, followed while it
+    // the Effects tab's "Use large icons" (Settings::largeIcons, followed while it
     // changes); NT's 32-pixel icons otherwise.
     void setLargeIcons(bool large);
     int iconSize() const { return m_iconSize; }

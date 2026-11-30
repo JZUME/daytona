@@ -328,7 +328,7 @@ private Q_SLOTS:
         QCOMPARE(view.iconSize(), 32);
         QCOMPARE(view.position(QStringLiteral("a.txt")), QPoint(0, 3 * 75));
 
-        // Plus!'s Use large icons: 48 pixels, NT's 43-pixel gap kept, so the
+        // the Effects tab's Use large icons: 48 pixels, NT's 43-pixel gap kept, so the
         // icons move onto a 91-pixel grid at once.
         settings.setLargeIcons(true);
         QCOMPARE(view.iconSize(), 48);

@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Plus!'s "Use large icons": the running desktop follows the setting in
+# the Effects tab's "Use large icons": the running desktop follows the setting in
 # daytona.ini (as Display Properties writes it), drawing 48-pixel icons on a
 # 91-pixel grid (NT's 43-pixel gap kept), and goes back to 32 pixels on 75.
 set -euo pipefail

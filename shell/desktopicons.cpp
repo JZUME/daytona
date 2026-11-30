@@ -155,7 +155,7 @@ DesktopIconView::DesktopIconView(Settings *settings, QAction *properties, QWidge
         m_positions = m_settings->desktopIconPositions();
         m_autoArrange = m_settings->desktopAutoArrange();
         setLargeIcons(m_settings->largeIcons());
-        // Display Properties' Plus! tab.
+        // Display Properties' Effects tab.
         connect(m_settings, &Settings::changed, this, [this](const QString &key) {
             if (key.isEmpty() || key == Settings::LargeIconsKey)
                 setLargeIcons(m_settings->largeIcons());

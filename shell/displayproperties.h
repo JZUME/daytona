@@ -167,7 +167,7 @@ private:
 };
 
 // NT's Display Properties, with the Background, Screen Saver, Appearance,
-// Plus! and Settings tabs. The Screen Saver tab offers (None) and Blank Screen, the
+// Effects and Settings tabs. The Screen Saver tab offers (None) and Blank Screen, the
 // wait and password protection. The Settings tab has NT's Desktop Area,
 // Refresh Frequency and Font Size: Small Fonts (100%), Large Fonts (150%;
 // NT's was 125%) or a custom size, applied to a screen and remembered for
@@ -240,7 +240,7 @@ public:
         m_confirmQuestion = std::move(confirm);
     }
     QCheckBox *systemLogoBox() const { return m_systemLogo; }
-    // The Plus! tab.
+    // The Effects tab.
     QCheckBox *dragFullWindowsBox() const { return m_dragFullWindows; }
     QCheckBox *fontSmoothingBox() const { return m_fontSmoothing; }
     QCheckBox *largeIconsBox() const { return m_largeIcons; }
@@ -271,8 +271,8 @@ private:
     void updateScreenSaverControls();
     QWidget *createAppearanceTab();
     QWidget *createSettingsTab();
-    QWidget *createPlusTab();
-    void applyPlus();
+    QWidget *createEffectsTab();
+    void applyEffects();
     QString screenName() const;
     // A screen as the Settings tab shows it: as chosen, and as last applied.
     struct Monitor

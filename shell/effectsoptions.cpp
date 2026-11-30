@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "plusoptions.h"
+#include "effectsoptions.h"
 
 #include <QDir>
 #include <QFile>
@@ -12,8 +12,8 @@ namespace Daytona {
 
 namespace {
 
-    const QByteArray BlockStart = "  <!-- Display Properties, Plus!: begin -->\n";
-    const QByteArray BlockEnd = "  <!-- Display Properties, Plus!: end -->\n";
+    const QByteArray BlockStart = "  <!-- Display Properties, Effects: begin -->\n";
+    const QByteArray BlockEnd = "  <!-- Display Properties, Effects: end -->\n";
     const QByteArray ConfigEnd = "</labwc_config>";
 
     bool writeFile(const QString &path, const QByteArray &data, QString *error)
@@ -88,7 +88,7 @@ QByteArray fontconfigFile()
     // then antialiasing off for every font, after anything it set.
     return "<?xml version=\"1.0\"?>\n"
            "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
-           "<!-- Written by Display Properties (Plus!: Smooth edges of screen fonts off).\n"
+           "<!-- Written by Display Properties (Effects: Smooth edges of screen fonts off).\n"
            "     daytona-session sets FONTCONFIG_FILE to this file. -->\n"
            "<fontconfig>\n"
            "  <include ignore_missing=\"yes\">/etc/fonts/fonts.conf</include>\n"
