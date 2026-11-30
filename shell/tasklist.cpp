@@ -8,6 +8,7 @@
 
 #include <QMenu>
 #include <QToolButton>
+#include <algorithm>
 
 namespace Daytona {
 
@@ -100,6 +101,9 @@ void TaskList::sync()
             connect(button, &TaskButton::clicked, this, [this, button] { buttonClicked(button); });
             connect(button, &TaskButton::windowMenuRequested, this,
                 [this, button](const QPoint &pos) { showWindowMenu(button, pos); });
+            connect(button, &TaskButton::dragHoverActivated, this,
+                [this, button] { dragHoverActivated(button); });
+            connect(button, &TaskButton::dragHoverChanged, this, &TaskList::dragHoverChanged);
         }
         Toplevel shown = *list.find(id);
         shown.activated = id == activeOwner;
@@ -122,6 +126,24 @@ void TaskList::buttonClicked(TaskButton *button)
         m_manager->setMinimized(toplevel->id, true);
     else
         m_manager->activate(toplevel->id);
+}
+
+void TaskList::dragHoverActivated(TaskButton *button)
+{
+    // NT: a drag held over a button brings its window forward, restoring
+    // it if minimised, and the drag goes on into it. Unlike a click, it
+    // never minimises the active window.
+    const Toplevel *toplevel = m_manager->list().find(button->id());
+    if (!toplevel)
+        return;
+    if (toplevel->minimized || m_manager->list().activeOwner() != toplevel->id)
+        m_manager->activate(toplevel->id);
+}
+
+bool TaskList::isDragHovering() const
+{
+    return std::any_of(m_buttons.cbegin(), m_buttons.cend(),
+        [](const TaskButton *button) { return button->isDragHovering(); });
 }
 
 void TaskList::showWindowMenu(TaskButton *button, const QPoint &globalPos)

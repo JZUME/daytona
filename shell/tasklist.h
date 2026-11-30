@@ -37,6 +37,12 @@ public:
     QList<TaskButton *> buttons() const { return m_buttons; }
     const TaskLayout &layout() const { return m_layout; }
     int page() const { return m_page; }
+    // A drag is over one of the buttons.
+    bool isDragHovering() const;
+
+Q_SIGNALS:
+    // A drag came over a button, or left it.
+    void dragHoverChanged(bool hovering);
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
@@ -47,6 +53,7 @@ private:
     void remove(quint32 id);
     void sync();
     void buttonClicked(TaskButton *button);
+    void dragHoverActivated(TaskButton *button);
     void showWindowMenu(TaskButton *button, const QPoint &globalPos);
     void showActivePage();
     void relayout();

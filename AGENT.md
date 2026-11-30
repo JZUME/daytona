@@ -121,6 +121,7 @@ The desktop follows the Windows NT 4.0 WIMP interaction model, with the addition
 * each normal top-level window has one taskbar button, in launch order
 * clicking a taskbar button activates the window; clicking the button of the active window minimises it
 * right-clicking a taskbar button shows the window menu (Restore, Move, Size, Minimise, Maximise, Close)
+* holding a drag (a file, text) over a taskbar button brings that window forward (see Taskbar Window Buttons)
 * the Windows key or Ctrl+Esc opens the Start menu (labwc owns global keybindings; its binding runs `daytona-shell --start-menu`, which asks the running shell over D-Bus to open the menu)
 * Alt+Tab switches windows; Alt+F4 closes the active window; Alt+Space opens the window menu
 * double-clicking a titlebar maximises/restores
@@ -406,6 +407,19 @@ NT's Control Panel > System, also opened from My Computer > Properties on the de
 * **General** tab, laid out as Windows 98's: Chicago95's `computer` icon (My Computer's, from its scalable SVG at 96 pixels; never a Windows flag or other Microsoft logo), with the distribution's own logo at 64 pixels below it, level with the Computer group, where Windows 98 showed the computer maker's (found as the Start button finds it, see Licence and Third-Party Assets; nothing is shown when the distribution has none), beside four groups. **System:** the distribution (os-release's `PRETTY_NAME`, else `NAME` and `VERSION`), `Daytona <version>` and the kernel (`uname`, as Windows showed its build number). **Registered to:** the user's full name (GECOS, else the login name). **Computer name:** `PRETTY_HOSTNAME` from `/etc/machine-info`, else the host name. **Computer:** the processor's vendor and model from `/proc/cpuinfo` (x86's `vendor_id` and `model name`; ARM's implementer and core names from a table of the common ones, both kinds of a big.LITTLE processor; RISC-V's `uarch`, POWER's `cpu`; else `Hardware`, the devicetree or DMI model, then `uname -m`), the number of logical processors when more than one, and `MemTotal` as "x.x GB RAM" (1024-based as Windows counted, one decimal, not rounded up to the installed amount; MB under 1 GB).
 * **Performance** tab: memory (total, and in use as `MemTotal - MemAvailable`) and virtual memory (swap total and in use from `/proc/meminfo`, with a bar for each), and the swap partitions, files and zram devices from `/proc/swaps`, or "Virtual memory is disabled" when there are none. Windows 98's System Resources, File System, Graphics and Virtual Memory settings have no Linux equivalent or need root, and are not offered.
 * NT's Environment, Startup/Shutdown and User Profiles tabs, and Windows 98's Device Manager and Hardware Profiles, are not offered.
+
+---
+
+## Taskbar Window Buttons
+
+Dragging onto a taskbar button works as in NT:
+
+* A drag (a file, text, anything) held over a window's button for half a second (`TaskButton::DragHoverDelay`) brings that window forward with foreign-toplevel `activate`, restoring it if minimised. It never minimises the active window, as a click would.
+* The drag goes on: the user drops into the window that is now in front. The button never accepts the drop and refuses every move over it, so the pointer shows that nothing can be dropped there. Released over the button, nothing happens (NT showed a "you can't drop here" message box; Daytona shows nothing).
+* Moving off the button before the delay cancels it.
+* The window is restored and raised at once, but the compositor gives it no keyboard focus while the drag lasts (wlroots holds the keyboard during a drag; seen in `smoke_taskbar_drag`), so it is not shown as the active window until it is clicked. This is a compositor matter, not worked around in the shell.
+* An auto-hidden taskbar is shown when a drag reaches its strip, as when the pointer does, and stays while the drag is over it or its buttons. Nothing is ever dropped on the taskbar.
+* Drags from Wayland programs are tested (`smoke_taskbar_drag`). A drag from an X11 program reaches the taskbar only if the compositor passes X11 drags to Wayland surfaces; this is not checked and is assumed.
 
 ---
 
