@@ -10,14 +10,15 @@
 #include <QImage>
 #include <QList>
 #include <QPoint>
+#include <QPushButton>
 #include <functional>
+#include <optional>
 #include <utility>
 
 class QCheckBox;
 class QComboBox;
 class QLabel;
 class QListWidget;
-class QPushButton;
 class QRadioButton;
 class QSlider;
 class QSpinBox;
@@ -58,9 +59,70 @@ private:
     QSize m_screen { 1024, 768 };
 };
 
+// The elements NT 4.0's Appearance tab let you change one at a time (its
+// Item list), limited to those whose colours Daytona applies somewhere.
+// Sizes and fonts are not offered: nothing applies them yet.
+enum class AppearanceItem
+{
+    ThreeDObjects,
+    ActiveTitleBar,
+    ActiveWindowBorder,
+    Desktop,
+    InactiveTitleBar,
+    InactiveWindowBorder,
+    Menu,
+    SelectedItems,
+    ToolTip,
+    Window,
+};
+
+struct AppearanceItemInfo
+{
+    AppearanceItem item;
+    QString name; // translated, as listed
+    QString colour; // Windows colour key of Color
+    QString colour2; // of Color 2 (title bar gradients), or empty
+    QString textColour; // of the font Color, or empty
+};
+
+// Every item, in NT's (alphabetical) order.
+QList<AppearanceItemInfo> appearanceItems();
+
+// Sets one colour of an item. Changing 3D Objects' colour also changes the
+// highlight and shadow shades derived from it (ButtonLight, ButtonHilight,
+// ButtonShadow), as Windows 98 did, so bevels stay readable.
+void setItemColour(SchemeColours &colours, const QString &key, const QColor &colour);
+
+// NT's colour button: a swatch with an arrow, opening the 16 basic colours
+// and "Other..." (the colour dialog).
+class ColourButton : public QPushButton
+{
+    Q_OBJECT
+
+public:
+    explicit ColourButton(QWidget *parent = nullptr);
+    QColor colour() const { return m_colour; }
+    void setColour(const QColor &colour);
+    // As if picked from the list: sets the colour and emits colourChosen.
+    void choose(const QColor &colour);
+    QSize sizeHint() const override;
+
+Q_SIGNALS:
+    void colourChosen(const QColor &colour);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    void showColours();
+
+    QColor m_colour;
+};
+
 // The Appearance tab's picture, as NT drew it: an inactive and an active
 // window, a menu bar with normal, disabled and selected items, window text
-// and a message box, all in the candidate scheme's colours.
+// and a message box, all in the candidate scheme's colours. Clicking an
+// element selects its item, as on NT.
 class AppearancePreview : public QWidget
 {
     Q_OBJECT
@@ -69,12 +131,20 @@ public:
     explicit AppearancePreview(QWidget *parent = nullptr);
     void setColours(const SchemeColours &colours);
     QSize sizeHint() const override;
+    // The item drawn at pos (in widget coordinates), if any.
+    std::optional<AppearanceItem> itemAt(const QPoint &pos) const;
+
+Q_SIGNALS:
+    void itemClicked(AppearanceItem item);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
 
 private:
     SchemeColours m_colours;
+    // Where each item was drawn, back to front.
+    QList<std::pair<QRect, std::optional<AppearanceItem>>> m_areas;
 };
 
 // NT's Custom Font Size dialog: the scale as a percentage of normal size,
@@ -96,8 +166,8 @@ private:
     QLabel *m_sample;
 };
 
-// NT's Display Properties, with the Background, Screen Saver, Appearance and
-// Settings tabs. The Screen Saver tab offers (None) and Blank Screen, the
+// NT's Display Properties, with the Background, Screen Saver, Appearance,
+// Plus! and Settings tabs. The Screen Saver tab offers (None) and Blank Screen, the
 // wait and password protection. The Settings tab has NT's Desktop Area,
 // Refresh Frequency and Font Size: Small Fonts (100%), Large Fonts (150%;
 // NT's was 125%) or a custom size, applied to a screen and remembered for
@@ -149,7 +219,34 @@ public:
     QCheckBox *screenSaverPasswordBox() const { return m_password; }
     QPushButton *screenSaverPreviewButton() const { return m_previewSaver; }
     QComboBox *schemeBox() const { return m_schemes; }
+    QComboBox *itemBox() const { return m_items; }
+    ColourButton *colourButton() const { return m_colour; }
+    ColourButton *colour2Button() const { return m_colour2; }
+    ColourButton *textColourButton() const { return m_textColour; }
+    QPushButton *saveSchemeButton() const { return m_saveScheme; }
+    QPushButton *deleteSchemeButton() const { return m_deleteScheme; }
+    AppearancePreview *appearancePreview() const { return m_appearancePreview; }
+    // Selects an item in the Item list.
+    void selectItem(AppearanceItem item);
+    // Save As...: keeps the candidate colours as a scheme of that name in
+    // userSchemeDirectory() and selects it. False if the name cannot be used.
+    bool saveScheme(const QString &name);
+    // Delete: removes the selected saved scheme.
+    void deleteScheme();
+    // How Save As... and Delete ask; a dialog by default. Tests replace them.
+    void setSchemeNamePrompt(std::function<QString()> prompt) { m_namePrompt = std::move(prompt); }
+    void setConfirmation(std::function<bool(const QString &question)> confirm)
+    {
+        m_confirmQuestion = std::move(confirm);
+    }
     QCheckBox *systemLogoBox() const { return m_systemLogo; }
+    // The Plus! tab.
+    QCheckBox *dragFullWindowsBox() const { return m_dragFullWindows; }
+    QCheckBox *fontSmoothingBox() const { return m_fontSmoothing; }
+    QCheckBox *largeIconsBox() const { return m_largeIcons; }
+    // Called when Apply changed something that applies from the next log
+    // on; a message box by default.
+    void setLogOnNotice(std::function<void()> notice) { m_logOnNotice = std::move(notice); }
     QPushButton *applyButton() const { return m_apply; }
     QString selectedWallpaper() const;
     WallpaperMode selectedMode() const;
@@ -174,6 +271,8 @@ private:
     void updateScreenSaverControls();
     QWidget *createAppearanceTab();
     QWidget *createSettingsTab();
+    QWidget *createPlusTab();
+    void applyPlus();
     QString screenName() const;
     // A screen as the Settings tab shows it: as chosen, and as last applied.
     struct Monitor
@@ -208,6 +307,11 @@ private:
     void browse();
     void updateBackgroundPreview();
     void updateAppearancePreview();
+    void updateItemControls();
+    void itemColourChosen(const QString &key, const QColor &colour);
+    void schemeChosen();
+    void addSchemes();
+    bool confirm(const QString &question);
     void changed();
 
     Settings *m_settings;
@@ -224,7 +328,27 @@ private:
     QSpinBox *m_wait;
     AppearancePreview *m_appearancePreview;
     QComboBox *m_schemes;
+    QComboBox *m_items;
+    ColourButton *m_colour;
+    ColourButton *m_colour2;
+    ColourButton *m_textColour;
+    QLabel *m_colourLabel;
+    QLabel *m_colour2Label;
+    QLabel *m_textColourLabel;
+    QPushButton *m_saveScheme;
+    QPushButton *m_deleteScheme;
+    std::function<QString()> m_namePrompt;
+    std::function<bool(const QString &)> m_confirmQuestion;
+    // The colours shown: the chosen scheme's, with any edits.
+    SchemeColours m_colours;
+    // The colours last applied (or found applied when prepared), to tell
+    // whether Apply has anything to do.
+    SchemeColours m_appliedColours;
     QCheckBox *m_systemLogo;
+    QCheckBox *m_dragFullWindows;
+    QCheckBox *m_fontSmoothing;
+    QCheckBox *m_largeIcons;
+    std::function<void()> m_logOnNotice;
     QPushButton *m_apply;
     ScreenSettings *m_screens = nullptr;
     Confirmation m_confirm;

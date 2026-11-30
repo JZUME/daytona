@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "colourscheme.h"
 #include "displayproperties.h"
 #include "monitorlayout.h"
 #include "outputmanager.h"
+#include "plusoptions.h"
 #include "settings.h"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDir>
@@ -20,6 +23,7 @@
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 
 using namespace Daytona;
 
@@ -134,6 +138,7 @@ private Q_SLOTS:
         QVERIFY(m_home.isValid());
         qputenv("XDG_CONFIG_HOME", QFile::encodeName(m_home.filePath(QStringLiteral("config"))));
         qputenv("XDG_DATA_HOME", QFile::encodeName(m_home.filePath(QStringLiteral("data"))));
+        qputenv("XDG_CACHE_HOME", QFile::encodeName(m_home.filePath(QStringLiteral("cache"))));
         qputenv("LABWC_PID", "");
     }
 
@@ -201,6 +206,277 @@ private Q_SLOTS:
         const int count = dialog.schemeBox()->count();
         dialog.loadThemeFile(theme); // not twice
         QCOMPARE(dialog.schemeBox()->count(), count);
+    }
+
+    void itemEditor()
+    {
+        QTemporaryDir dir;
+        Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
+        DisplayPropertiesDialog dialog(&settings);
+        // Only items whose colours Daytona applies, in NT's order.
+        QStringList names;
+        for (int i = 0; i < dialog.itemBox()->count(); ++i)
+            names << dialog.itemBox()->itemText(i);
+        QCOMPARE(names,
+            QStringList({ QStringLiteral("3D Objects"), QStringLiteral("Active Title Bar"),
+                QStringLiteral("Active Window Border"), QStringLiteral("Desktop"),
+                QStringLiteral("Inactive Title Bar"), QStringLiteral("Inactive Window Border"),
+                QStringLiteral("Menu"), QStringLiteral("Selected Items"), QStringLiteral("ToolTip"),
+                QStringLiteral("Window") }));
+
+        // The Desktop has one colour; the rest is greyed out.
+        dialog.selectItem(AppearanceItem::Desktop);
+        QCOMPARE(dialog.colourButton()->colour(), QColor(0, 128, 128));
+        QVERIFY(!dialog.colour2Button()->isEnabled());
+        QVERIFY(!dialog.textColourButton()->isEnabled());
+        QVERIFY(!dialog.applyButton()->isEnabled());
+        dialog.colourButton()->choose(QColor(0, 0, 0));
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("Background")), QColor(0, 0, 0));
+        // An edited scheme is no longer the listed one, until saved.
+        QCOMPARE(dialog.schemeBox()->currentIndex(), -1);
+        QVERIFY(dialog.applyButton()->isEnabled());
+        QVERIFY(!dialog.deleteSchemeButton()->isEnabled());
+
+        // NT's solid title bar stays solid when its colour changes; Color 2
+        // makes it a gradient.
+        dialog.selectItem(AppearanceItem::ActiveTitleBar);
+        QVERIFY(dialog.colour2Button()->isEnabled());
+        QVERIFY(dialog.textColourButton()->isEnabled());
+        dialog.colourButton()->choose(QColor(128, 0, 0));
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("ActiveTitle")), QColor(128, 0, 0));
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("GradientActiveTitle")),
+            QColor(128, 0, 0));
+        dialog.colour2Button()->choose(QColor(255, 0, 0));
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("GradientActiveTitle")),
+            QColor(255, 0, 0));
+        dialog.colourButton()->choose(QColor(0, 128, 0));
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("GradientActiveTitle")),
+            QColor(255, 0, 0));
+        dialog.textColourButton()->choose(QColor(255, 255, 0));
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("TitleText")), QColor(255, 255, 0));
+
+        // Choosing a scheme again drops the edits.
+        dialog.schemeBox()->setCurrentText(QStringLiteral("Daytona Classic"));
+        QCOMPARE(dialog.candidateColours(), standardColours());
+    }
+
+    void threeDObjectsShades()
+    {
+        // NT's grey gives NT's highlight and shadow.
+        SchemeColours colours = standardColours();
+        setItemColour(colours, QStringLiteral("ButtonFace"), QColor(192, 192, 192));
+        QCOMPARE(colours.value(QStringLiteral("ButtonHilight")), QColor(255, 255, 255));
+        QCOMPARE(colours.value(QStringLiteral("ButtonShadow")), QColor(128, 128, 128));
+        QCOMPARE(colours.value(QStringLiteral("ButtonLight")), QColor(192, 192, 192));
+        // Another colour: lighter and darker shades of it.
+        setItemColour(colours, QStringLiteral("ButtonFace"), QColor(0, 96, 96));
+        QVERIFY(colours.value(QStringLiteral("ButtonHilight")).value() > 96);
+        QVERIFY(colours.value(QStringLiteral("ButtonShadow")).value() < 96);
+        QCOMPARE(colours.value(QStringLiteral("ButtonDkShadow")), QColor(0, 0, 0));
+        // Other keys change alone.
+        setItemColour(colours, QStringLiteral("Menu"), QColor(1, 2, 3));
+        QCOMPARE(colours.value(QStringLiteral("Menu")), QColor(1, 2, 3));
+        QCOMPARE(colours.value(QStringLiteral("ButtonFace")), QColor(0, 96, 96));
+    }
+
+    void previewClickSelectsItem_data()
+    {
+        QTest::addColumn<QPoint>("pos");
+        QTest::addColumn<int>("item");
+        QTest::newRow("desktop") << QPoint(300, 15) << int(AppearanceItem::Desktop);
+        QTest::newRow("inactive title") << QPoint(40, 20) << int(AppearanceItem::InactiveTitleBar);
+        QTest::newRow("inactive border")
+            << QPoint(11, 30) << int(AppearanceItem::InactiveWindowBorder);
+        QTest::newRow("active title") << QPoint(60, 42) << int(AppearanceItem::ActiveTitleBar);
+        QTest::newRow("active border")
+            << QPoint(21, 100) << int(AppearanceItem::ActiveWindowBorder);
+        QTest::newRow("menu") << QPoint(30, 60) << int(AppearanceItem::Menu);
+        QTest::newRow("window") << QPoint(40, 100) << int(AppearanceItem::Window);
+        QTest::newRow("message box") << QPoint(140, 135) << int(AppearanceItem::ThreeDObjects);
+    }
+
+    void previewClickSelectsItem()
+    {
+        QFETCH(QPoint, pos);
+        QFETCH(int, item);
+        QTemporaryDir dir;
+        Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
+        DisplayPropertiesDialog dialog(&settings);
+        AppearancePreview *preview = dialog.appearancePreview();
+        preview->resize(preview->sizeHint());
+        preview->grab(); // lays out what it draws
+        QTest::mouseClick(preview, Qt::LeftButton, {}, pos);
+        QCOMPARE(dialog.itemBox()->currentData().toInt(), item);
+    }
+
+    void previewSelectedMenuItem()
+    {
+        AppearancePreview preview;
+        preview.resize(preview.sizeHint());
+        preview.grab();
+        // The menu bar's Selected item, right of Normal and Disabled.
+        bool found = false;
+        for (int x = 30; x < 250 && !found; ++x)
+            found = preview.itemAt(QPoint(x, 60)) == AppearanceItem::SelectedItems;
+        QVERIFY(found);
+        // Application Background is no item.
+        QVERIFY(!preview.itemAt(QPoint(16, 50)).has_value());
+        QCOMPARE(preview.itemAt(QPoint(12, 50)), AppearanceItem::InactiveWindowBorder);
+    }
+
+    void saveAndDeleteSchemes()
+    {
+        QTemporaryDir dir;
+        Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
+        DisplayPropertiesDialog dialog(&settings);
+        QStringList asked;
+        bool answer = true;
+        dialog.setConfirmation([&](const QString &question) {
+            asked << question;
+            return answer;
+        });
+        // Built-in schemes cannot be deleted.
+        QVERIFY(!dialog.deleteSchemeButton()->isEnabled());
+
+        dialog.selectItem(AppearanceItem::Desktop);
+        dialog.colourButton()->choose(QColor(1, 2, 3));
+        dialog.setSchemeNamePrompt([] { return QStringLiteral("  My Scheme "); });
+        dialog.saveSchemeButton()->click();
+        const QString file
+            = QDir(userSchemeDirectory()).filePath(QStringLiteral("My Scheme.theme"));
+        QVERIFY(QFile::exists(file));
+        QCOMPARE(dialog.schemeBox()->currentText(), QStringLiteral("My Scheme"));
+        QVERIFY(dialog.deleteSchemeButton()->isEnabled());
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("Background")), QColor(1, 2, 3));
+        QVERIFY(asked.isEmpty());
+
+        // Listed after the built-in schemes when the dialog opens again.
+        {
+            DisplayPropertiesDialog again(&settings);
+            const int index = again.schemeBox()->findText(QStringLiteral("My Scheme"));
+            QCOMPARE(index, builtInSchemeNames().size());
+            again.schemeBox()->setCurrentIndex(index);
+            QCOMPARE(again.candidateColours().value(QStringLiteral("Background")), QColor(1, 2, 3));
+        }
+
+        // Saving over it asks first.
+        dialog.colourButton()->choose(QColor(4, 5, 6));
+        answer = false;
+        QVERIFY(!dialog.saveScheme(QStringLiteral("My Scheme")));
+        QCOMPARE(asked.size(), 1);
+        QCOMPARE(readThemeFile(file)->colours.value(QStringLiteral("Background")), QColor(1, 2, 3));
+        answer = true;
+        QVERIFY(dialog.saveScheme(QStringLiteral("My Scheme")));
+        QCOMPARE(readThemeFile(file)->colours.value(QStringLiteral("Background")), QColor(4, 5, 6));
+        QCOMPARE(dialog.schemeBox()->findText(QStringLiteral("My Scheme")),
+            dialog.schemeBox()->currentIndex());
+
+        // Names that would leave the folder, or replace a built-in scheme, are refused.
+        QTimer::singleShot(0, this, &TestDisplayProperties::closeMessageBoxes);
+        QVERIFY(!dialog.saveScheme(QStringLiteral("../Escape")));
+        QTimer::singleShot(0, this, &TestDisplayProperties::closeMessageBoxes);
+        QVERIFY(!dialog.saveScheme(QStringLiteral("daytona classic")));
+        QTimer::singleShot(0, this, &TestDisplayProperties::closeMessageBoxes);
+        QVERIFY(!dialog.saveScheme(QStringLiteral(".hidden")));
+        QCOMPARE(QDir(userSchemeDirectory()).entryList(QDir::Files),
+            QStringList({ QStringLiteral("My Scheme.theme") }));
+
+        // Delete asks, then removes the file; the colours stay.
+        answer = false;
+        dialog.deleteSchemeButton()->click();
+        QVERIFY(QFile::exists(file));
+        answer = true;
+        dialog.deleteSchemeButton()->click();
+        QVERIFY(!QFile::exists(file));
+        QCOMPARE(dialog.schemeBox()->findText(QStringLiteral("My Scheme")), -1);
+        QCOMPARE(dialog.schemeBox()->currentIndex(), -1);
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("Background")), QColor(4, 5, 6));
+    }
+
+    void labwcRc()
+    {
+        const QByteArray rc = "<labwc_config>\n  <core/>\n</labwc_config>\n";
+        QCOMPARE(labwcRcXml(rc, true), rc);
+        const QByteArray outline = labwcRcXml(rc, false);
+        QVERIFY(outline.contains("<resize>\n    <drawContents>no</drawContents>\n  </resize>"));
+        QVERIFY(outline.indexOf("drawContents") < outline.indexOf("</labwc_config>"));
+        // Never added twice, and taken out again exactly.
+        QCOMPARE(labwcRcXml(outline, false), outline);
+        QCOMPARE(labwcRcXml(outline, true), rc);
+        // Not a labwc configuration: left alone.
+        QCOMPARE(labwcRcXml("junk", false), QByteArray("junk"));
+    }
+
+    void plusTab()
+    {
+        QTemporaryDir dir;
+        // daytona-session's labwc directory, with rc.xml linked in.
+        const QString installed = dir.filePath(QStringLiteral("installed-rc.xml"));
+        {
+            QFile file(installed);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("<labwc_config>\n</labwc_config>\n");
+        }
+        const QString config = dir.filePath(QStringLiteral("labwc"));
+        QVERIFY(QDir().mkpath(config));
+        QVERIFY(QFile::link(installed, config + QStringLiteral("/rc.xml")));
+        qputenv("DAYTONA_LABWC_CONFIG", QFile::encodeName(config));
+
+        Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
+        DisplayPropertiesDialog dialog(&settings);
+        int notices = 0;
+        dialog.setLogOnNotice([&notices] { ++notices; });
+        QVERIFY(!dialog.largeIconsBox()->isChecked());
+        QVERIFY(dialog.dragFullWindowsBox()->isChecked());
+        QVERIFY(dialog.fontSmoothingBox()->isChecked());
+        QVERIFY(!dialog.applyButton()->isEnabled());
+
+        dialog.largeIconsBox()->setChecked(true);
+        QVERIFY(dialog.applyButton()->isEnabled());
+        dialog.dragFullWindowsBox()->setChecked(false);
+        dialog.fontSmoothingBox()->setChecked(false);
+        dialog.apply();
+        QVERIFY(settings.largeIcons());
+        QVERIFY(!settings.dragFullWindows());
+        // labwc's rc.xml is now a file of the session's own; the installed
+        // one is untouched.
+        const QString rc = config + QStringLiteral("/rc.xml");
+        QVERIFY(!QFileInfo(rc).isSymLink());
+        QFile rcFile(rc);
+        QVERIFY(rcFile.open(QIODevice::ReadOnly));
+        QVERIFY(rcFile.readAll().contains("<drawContents>no</drawContents>"));
+        QFile original(installed);
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        QVERIFY(!original.readAll().contains("drawContents"));
+        // Font smoothing: a fontconfig file for the next log on, and a notice.
+        QFile fonts(fontconfigFilePath());
+        QVERIFY(fonts.open(QIODevice::ReadOnly));
+        QVERIFY(fonts.readAll().contains(
+            "<edit name=\"antialias\" mode=\"assign\"><bool>false</bool>"));
+        fonts.close();
+        QCOMPARE(notices, 1);
+
+        // Shown as applied when the dialog opens again.
+        DisplayPropertiesDialog again(&settings);
+        again.setLogOnNotice([&notices] { ++notices; });
+        QVERIFY(again.largeIconsBox()->isChecked());
+        QVERIFY(!again.dragFullWindowsBox()->isChecked());
+        QVERIFY(!again.fontSmoothingBox()->isChecked());
+        // Applying something else changes neither file.
+        again.apply();
+        QCOMPARE(notices, 1);
+
+        // And back.
+        again.dragFullWindowsBox()->setChecked(true);
+        again.fontSmoothingBox()->setChecked(true);
+        again.apply();
+        QVERIFY(!QFile::exists(fontconfigFilePath()));
+        QCOMPARE(notices, 2);
+        QVERIFY(rcFile.seek(0));
+        rcFile.close();
+        QVERIFY(rcFile.open(QIODevice::ReadOnly));
+        QVERIFY(!rcFile.readAll().contains("drawContents"));
+        qunsetenv("DAYTONA_LABWC_CONFIG");
     }
 
     void systemLogoSetting()
@@ -790,6 +1066,41 @@ private Q_SLOTS:
         dialog.prepare();
         QCOMPARE(dialog.schemeBox()->currentText(), QStringLiteral("Sample"));
         QVERIFY(dialog.schemeBox()->findText(QStringLiteral("High Contrast White")) >= 0);
+        QVERIFY(!dialog.applyButton()->isEnabled());
+
+        // An edited scheme can be applied without saving it.
+        applied.clear();
+        dialog.selectItem(AppearanceItem::Window);
+        dialog.colourButton()->choose(QColor(10, 20, 30));
+        dialog.apply();
+        QVERIFY(applied.wait(10000));
+        QCOMPARE(applied.first().first().toBool(), true);
+        std::optional<ColourFile> inUse = readColourFile(colourFilePath());
+        QVERIFY(inUse);
+        QCOMPARE(inUse->colours.value(QStringLiteral("Window")), QColor(10, 20, 30));
+        // Not listed as a loaded .theme file, and shown again under no scheme.
+        QCOMPARE(settings.themeFiles().size(), 1);
+        dialog.prepare();
+        QCOMPARE(dialog.schemeBox()->currentIndex(), -1);
+        QCOMPARE(dialog.candidateColours().value(QStringLiteral("Window")), QColor(10, 20, 30));
+
+        // A saved scheme is applied from its folder, and selected next time.
+        QVERIFY(dialog.saveScheme(QStringLiteral("Applied")));
+        applied.clear();
+        dialog.apply();
+        QVERIFY(applied.wait(10000));
+        QCOMPARE(Settings(Settings::defaultFilePath()).colourScheme(), QStringLiteral("Applied"));
+        QCOMPARE(settings.themeFiles().size(), 1);
+        dialog.prepare();
+        QCOMPARE(dialog.schemeBox()->currentText(), QStringLiteral("Applied"));
+    }
+
+    void closeMessageBoxes()
+    {
+        for (QWidget *widget : QApplication::topLevelWidgets()) {
+            if (auto *box = qobject_cast<QMessageBox *>(widget))
+                box->reject();
+        }
     }
 
 private:

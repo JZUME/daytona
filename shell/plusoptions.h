@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include <QByteArray>
+#include <QString>
+
+namespace Daytona {
+
+// How the Plus! tab's settings reach the programs that apply them. Large
+// icons need nothing here: the desktop follows Settings itself.
+
+// "Show window contents while dragging": labwc's rc.xml with
+// <resize><drawContents> set. Checked (full) is labwc's default and leaves
+// rc unchanged; unchecked adds the block, so labwc resizes windows as an
+// outline, as NT did. labwc 0.8.3 always moves windows with their contents.
+// Any block added before is taken out first, so the result never depends on
+// what rc held.
+QByteArray labwcRcXml(const QByteArray &rc, bool dragFullWindows);
+
+// Rewrites rc.xml in labwc's configuration directory (daytona-session's,
+// labwcConfigDir()) for dragFullWindows. The session links the installed
+// rc.xml there; the link is replaced by a file. labwc reads it when it
+// starts or is reconfigured.
+bool writeLabwcRc(const QString &dir, bool dragFullWindows, QString *error = nullptr);
+
+// "Smooth edges of screen fonts": $XDG_CONFIG_HOME/daytona/fonts.conf, a
+// fontconfig file that loads the system's configuration and then turns
+// antialiasing off. daytona-session points FONTCONFIG_FILE at it when it
+// exists, so the change applies to the next session only, and only to it.
+QString fontconfigFilePath();
+QByteArray fontconfigFile();
+// Writes the file (smooth false) or removes it (smooth true).
+bool writeFontSmoothing(bool smooth, QString *error = nullptr);
+
+} // namespace Daytona

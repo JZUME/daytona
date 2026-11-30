@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QImage>
+#include <QMenu>
 #include <QPainter>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -187,6 +188,15 @@ private Q_SLOTS:
         QVERIFY(changed.wait(3000));
         QCOMPARE(QApplication::palette().color(QPalette::Highlight), QColor(128, 0, 128));
         QCOMPARE(Style::schemeColour(QStringLiteral("Background")), QColor(1, 2, 3));
+
+        // Menus are drawn in Menu, which has no palette role.
+        colours.insert(QStringLiteral("Menu"), QColor(10, 20, 30));
+        QVERIFY(writeColourFile(path, { QStringLiteral("One"), colours }));
+        QVERIFY(changed.wait(3000));
+        QMenu menu;
+        menu.addAction(QStringLiteral("x"));
+        const QImage image = menu.grab().toImage();
+        QCOMPARE(image.pixelColor(image.width() - 6, image.height() / 2), QColor(10, 20, 30));
 
         // Replaced again (a rename, so the old watch is gone).
         colours.insert(QStringLiteral("Hilight"), QColor(0, 128, 0));

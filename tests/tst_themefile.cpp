@@ -239,6 +239,23 @@ private Q_SLOTS:
         }
     }
 
+    void schemeFileRoundTrip()
+    {
+        SchemeColours colours = standardColours();
+        colours.insert(QStringLiteral("ActiveTitle"), QColor(1, 2, 3));
+        colours.insert(QStringLiteral("GradientActiveTitle"), QColor(4, 5, 6));
+        const QString path = m_dir.filePath(QStringLiteral("saved/new dir/My Scheme.theme"));
+        QVERIFY(writeSchemeThemeFile(path, colours));
+        const std::optional<ColourScheme> read = readThemeFile(path);
+        QVERIFY(read);
+        QCOMPARE(read->name, QStringLiteral("My Scheme"));
+        QCOMPARE(read->colours, colours);
+        QVERIFY(read->warnings.isEmpty());
+        QVERIFY(read->wallpaper.isEmpty());
+        // Missing keys are written as Daytona Classic.
+        QVERIFY(schemeThemeFile({}).contains("ButtonFace=192 192 192\n"));
+    }
+
     void unreadableFile()
     {
         QVERIFY(!readThemeFile(m_dir.filePath(QStringLiteral("missing.theme"))));

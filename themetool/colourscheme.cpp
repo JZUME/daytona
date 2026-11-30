@@ -6,6 +6,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QStringDecoder>
 #include <utility>
 
@@ -304,6 +306,38 @@ std::optional<ColourScheme> readThemeFile(const QString &path)
         return std::nullopt;
     const QFileInfo info(path);
     return parseTheme(file.readAll(), info.completeBaseName(), info.absolutePath());
+}
+
+QByteArray schemeThemeFile(const SchemeColours &colours)
+{
+    QByteArray data = "; Daytona colour scheme\n[Control Panel\\Colors]\n";
+    for (const QString &key : colourKeys()) {
+        QColor colour = colours.value(key);
+        if (!colour.isValid())
+            colour = standardColours().value(key);
+        data += key.toLatin1() + '=' + QByteArray::number(colour.red()) + ' '
+            + QByteArray::number(colour.green()) + ' ' + QByteArray::number(colour.blue()) + '\n';
+    }
+    return data;
+}
+
+bool writeSchemeThemeFile(const QString &path, const SchemeColours &colours, QString *error)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(schemeThemeFile(colours)) < 0
+        || !file.commit()) {
+        if (error)
+            *error = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+QString userSchemeDirectory()
+{
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
+        .filePath(QStringLiteral("daytona/schemes"));
 }
 
 } // namespace Daytona

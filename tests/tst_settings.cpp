@@ -245,6 +245,24 @@ private Q_SLOTS:
         QCOMPARE(Settings(file).systemStartLogo(), false);
     }
 
+    void plusSettings()
+    {
+        const QString file = path(QStringLiteral("plus.ini"));
+        {
+            Settings s(file);
+            // NT's defaults: small icons, full window dragging.
+            QCOMPARE(s.largeIcons(), false);
+            QCOMPARE(s.dragFullWindows(), true);
+            QSignalSpy spy(&s, &Settings::changed);
+            s.setLargeIcons(true);
+            s.setDragFullWindows(false);
+            QCOMPARE(spy.count(), 2);
+            QCOMPARE(spy.first().first().toString(), Settings::LargeIconsKey);
+        }
+        QCOMPARE(Settings(file).largeIcons(), true);
+        QCOMPARE(Settings(file).dragFullWindows(), false);
+    }
+
     void screenModes()
     {
         const QString file = path(QStringLiteral("modes.ini"));

@@ -32,6 +32,15 @@ extralarge) XCURSOR_SIZE=96 ;;
 esac
 export XCURSOR_SIZE
 
+# "Smooth edges of screen fonts" off (Display Properties, Plus!): the shell
+# writes a fontconfig file that loads the system's and turns antialiasing
+# off. Programs in this session use it; D-Bus-activated ones keep the
+# system's (an empty FONTCONFIG_FILE there would leave them without fonts).
+fonts_conf="${XDG_CONFIG_HOME:-$HOME/.config}/daytona/fonts.conf"
+if [ -r "$fonts_conf" ]; then
+    export FONTCONFIG_FILE="$fonts_conf"
+fi
+
 # The input method, IBus. Older versions of Debian's im-config start IBus
 # for every session in which it is installed, the X11 way: when the login
 # manager runs the X session scripts for Wayland sessions too, they set
@@ -155,6 +164,9 @@ shell="$bindir/daytona-shell"
 if ! "$shell" --labwc-environment >"$labwc_config/environment" 2>/dev/null; then
     rm -f "$labwc_config/environment"
 fi
+# Display Properties' Plus! tab: "Show window contents while dragging" off
+# replaces the rc.xml link with a copy that resizes windows as an outline.
+"$shell" --labwc-rc "$labwc_config" 2>/dev/null || ln -sfn "@DAYTONA_LABWC_DIR@/rc.xml" "$labwc_config/"
 export DAYTONA_LABWC_CONFIG="$labwc_config"
 
 exec "$labwc" --config-dir "$labwc_config" "$@"

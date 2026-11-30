@@ -167,6 +167,15 @@ public:
     // DesktopItem::key() for My Computer and the other system icons.
     QHash<QString, QPoint> desktopIconPositions() const;
     void setDesktopIconPositions(const QHash<QString, QPoint> &positions);
+    // Display Properties' Plus! tab (NT 4.0): "Use large icons" on the
+    // desktop and "Show window contents while dragging" (labwc's resize;
+    // see labwcRcXml). Its "Smooth edges of screen fonts" is not kept here
+    // but in a fontconfig file (see writeFontSmoothing).
+    static const QString LargeIconsKey;
+    bool largeIcons() const;
+    void setLargeIcons(bool large);
+    bool dragFullWindows() const;
+    void setDragFullWindows(bool full);
     // The desktop menu's Arrange Icons > Auto Arrange.
     bool desktopAutoArrange() const;
     void setDesktopAutoArrange(bool autoArrange);

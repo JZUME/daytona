@@ -23,12 +23,12 @@ class Settings;
 
 // Where icons go: NT's grid of columns from the top left of the area they
 // may use, CellSize apart. index counts down each column, then across.
-QPoint desktopGridCell(const QRect &area, int index);
+QPoint desktopGridCell(const QRect &area, int index, int cell = 75);
 // An icon's image, size logical pixels square: exactly size * ratio device
 // pixels, with that device pixel ratio, whatever size QIcon has.
 QPixmap desktopIconImage(const QIcon &icon, int size, qreal ratio);
 // The grid cell nearest point (a cell's top left) inside area.
-QPoint nearestGridCell(const QRect &area, const QPoint &point);
+QPoint nearestGridCell(const QRect &area, const QPoint &point, int cell = 75);
 
 // NT's desktop icons, drawn over the primary monitor's desktop: My Computer,
 // Network Neighborhood, Recycle Bin and the Desktop folder. Opening, the
@@ -42,6 +42,9 @@ public:
     // NT's default icon spacing at 96 dpi: 32-pixel icons 43 pixels apart.
     static constexpr int CellSize = 75;
     static constexpr int IconSize = 32;
+    // Plus!'s "Use large icons": 48-pixel icons, the same gap apart.
+    static constexpr int LargeIconSize = 48;
+    static constexpr int IconSpacing = CellSize - IconSize;
 
     // properties is the desktop menu's Properties item.
     DesktopIconView(Settings *settings, QAction *properties, QWidget *parent = nullptr);
@@ -56,6 +59,11 @@ public:
     // The icons in their order, and where each is.
     QList<DesktopItem> items() const;
     QPoint position(const QString &key) const;
+    // Plus!'s "Use large icons" (Settings::largeIcons, followed while it
+    // changes); NT's 32-pixel icons otherwise.
+    void setLargeIcons(bool large);
+    int iconSize() const { return m_iconSize; }
+    int cellSize() const { return m_cell; }
     QRect itemRect(const QString &key) const;
     QStringList selectedKeys() const;
 
@@ -160,6 +168,8 @@ private:
     QHash<QString, QPoint> m_positions; // placed by the user, by key
     QStringList m_pending; // placed, but not read from the folder yet
     bool m_autoArrange = false;
+    int m_iconSize = IconSize;
+    int m_cell = CellSize; // icon size and spacing
     int m_current = -1;
     QFileSystemWatcher m_watcher;
     QTimer m_reloadTimer;

@@ -21,6 +21,7 @@
 #include "notificationqueue.h"
 #include "notificationservice.h"
 #include "outputmanager.h"
+#include "plusoptions.h"
 #include "printscreen.h"
 #include "rundialog.h"
 #include "screenchooser.h"
@@ -117,6 +118,21 @@ int main(int argc, char *argv[])
         return std::fwrite(text.constData(), 1, size_t(text.size()), stdout) == size_t(text.size())
             ? 0
             : 1;
+    }
+    // Plus!'s "Show window contents while dragging", in the rc.xml that
+    // daytona-session links into labwc's configuration directory.
+    if (const int index = argumentIndex(argc, argv, "--labwc-rc")) {
+        QCoreApplication app(argc, argv);
+        if (index + 1 >= argc)
+            return 2;
+        const Daytona::Settings settings(Daytona::Settings::defaultFilePath());
+        QString error;
+        if (!Daytona::writeLabwcRc(
+                QString::fromLocal8Bit(argv[index + 1]), settings.dragFullWindows(), &error)) {
+            std::fprintf(stderr, "%s\n", qPrintable(error));
+            return 1;
+        }
+        return 0;
     }
     // System Properties (Win+Pause), shown by the running shell.
     if (hasArgument(argc, argv, "--system-properties")) {
