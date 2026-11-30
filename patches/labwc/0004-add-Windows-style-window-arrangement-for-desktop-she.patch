@@ -1,0 +1,368 @@
+From 8c0d63d7c126ae3a0724ebc108d70712ae8deb87 Mon Sep 17 00:00:00 2001
+From: Daytona <daytona@localhost>
+Date: Mon, 30 Nov 2026 08:40:50 +0000
+Subject: [PATCH] add Windows-style window arrangement for desktop shells
+
+Add Cascade, Tile Horizontally, Tile Vertically and Undo, as a Windows
+taskbar's right-click menu offers them. Each output's own windows on the
+current workspace are arranged within its usable area; minimized,
+fullscreen and child windows are left alone.
+
+Cascade steps each window down and right by a titlebar's height, bottom
+window first, so the stacking order is kept and the top window ends up
+in front. Tiling makes a grid: up to three windows share one column
+(horizontal) or row (vertical), more make floor(sqrt(n)) of them. Undo
+puts the windows of the last arrangement back, maximized again if they
+were.
+
+A desktop shell has no protocol to ask for this, so the real-time
+signals SIGRTMIN+1 to SIGRTMIN+4 run the four operations, and the first
+one's number is exported as LABWC_ARRANGE_SIGNAL. A client that finds
+the variable knows that the signals are handled; without it, sending one
+would end the compositor.
+---
+ include/arrange.h |  31 ++++++
+ include/view.h    |   7 ++
+ src/arrange.c     | 233 ++++++++++++++++++++++++++++++++++++++++++++++
+ src/meson.build   |   1 +
+ src/server.c      |   3 +
+ 5 files changed, 275 insertions(+)
+ create mode 100644 include/arrange.h
+ create mode 100644 src/arrange.c
+
+diff --git a/include/arrange.h b/include/arrange.h
+new file mode 100644
+index 00000000..fee07df9
+--- /dev/null
++++ b/include/arrange.h
+@@ -0,0 +1,31 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef LABWC_ARRANGE_H
++#define LABWC_ARRANGE_H
++
++#include <stdbool.h>
++
++struct server;
++
++/*
++ * Windows-style window arrangement for desktop shells (a taskbar's
++ * "Cascade Windows", "Tile Windows Horizontally/Vertically" and their
++ * Undo). Each output's own windows on the current workspace are
++ * arranged within its usable area. Minimized, fullscreen and child
++ * windows are left alone.
++ */
++void arrange_cascade(struct server *server);
++/* horizontal: windows one above another (rows); else side by side */
++void arrange_tile(struct server *server, bool horizontal);
++/* Puts the windows of the last arrangement back where they were */
++void arrange_undo(struct server *server);
++
++/*
++ * Real-time signals SIGRTMIN+1 to SIGRTMIN+4 run cascade, tile
++ * horizontally, tile vertically and undo. The first signal's number is
++ * exported as LABWC_ARRANGE_SIGNAL, so clients started by labwc can tell
++ * that it is safe to send them.
++ */
++void arrange_init(struct server *server);
++void arrange_finish(void);
++
++#endif /* LABWC_ARRANGE_H */
+diff --git a/include/view.h b/include/view.h
+index fa849112..5a2f6966 100644
+--- a/include/view.h
++++ b/include/view.h
+@@ -243,6 +243,13 @@ struct view {
+ 	 * change.
+ 	 */
+ 	struct wlr_box last_layout_geometry;
++	/*
++	 * Geometry and maximized state from before the last cascade or
++	 * tile, for arrange_undo(). Valid while arrange_saved is set.
++	 */
++	bool arrange_saved;
++	struct wlr_box arrange_geometry;
++	enum view_axis arrange_maximized;
+ 
+ 	/* used by xdg-shell views */
+ 	uint32_t pending_configure_serial;
+diff --git a/src/arrange.c b/src/arrange.c
+new file mode 100644
+index 00000000..f2cd51e3
+--- /dev/null
++++ b/src/arrange.c
+@@ -0,0 +1,233 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#define _POSIX_C_SOURCE 200809L
++#include "arrange.h"
++#include <signal.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <wlr/util/log.h>
++#include "labwc.h"
++#include "ssd.h"
++#include "view.h"
++
++#define ARRANGE_SIGNALS 4
++
++static struct wl_event_source *signal_sources[ARRANGE_SIGNALS];
++
++static bool
++arrangeable(struct view *view, struct output *output)
++{
++	return view->output == output && !view->minimized && !view->fullscreen;
++}
++
++static void
++save_for_undo(struct view *view)
++{
++	view->arrange_saved = true;
++	view->arrange_geometry = view->pending;
++	view->arrange_maximized = view->maximized;
++}
++
++static void
++forget_undo(struct server *server)
++{
++	struct view *view;
++	for_each_view(view, &server->views, LAB_VIEW_CRITERIA_NONE) {
++		view->arrange_saved = false;
++	}
++}
++
++/* Places a view's frame (borders and titlebar included) at box */
++static void
++place_frame(struct view *view, struct wlr_box box)
++{
++	struct border margin = ssd_get_margin(view->ssd);
++	box.x += margin.left;
++	box.y += margin.top;
++	box.width -= margin.left + margin.right;
++	box.height -= margin.top + margin.bottom;
++	if (box.width < 1 || box.height < 1) {
++		return;
++	}
++	save_for_undo(view);
++	view_set_shade(view, false);
++	view_set_untiled(view);
++	view_restore_to(view, box);
++}
++
++static int
++count_views(struct server *server, struct output *output)
++{
++	int count = 0;
++	struct view *view;
++	for_each_view(view, &server->views, LAB_VIEW_CRITERIA_CURRENT_WORKSPACE
++			| LAB_VIEW_CRITERIA_ROOT_TOPLEVEL
++			| LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER) {
++		count += arrangeable(view, output);
++	}
++	return count;
++}
++
++void
++arrange_cascade(struct server *server)
++{
++	forget_undo(server);
++	struct output *output;
++	wl_list_for_each(output, &server->outputs, link) {
++		if (!output_is_usable(output) || !count_views(server, output)) {
++			continue;
++		}
++		struct wlr_box area = output_usable_area_in_layout_coords(output);
++		/* Each window steps down and right by a titlebar's height */
++		int step = rc.theme->titlebar_height + rc.theme->border_width;
++		struct wlr_box box = {
++			.width = area.width * 3 / 4,
++			.height = area.height * 3 / 4,
++		};
++		int i = 0;
++		struct view *view;
++		/* Bottom-most first, so the top window ends up in front */
++		for_each_view_reverse(view, &server->views,
++				LAB_VIEW_CRITERIA_CURRENT_WORKSPACE
++				| LAB_VIEW_CRITERIA_ROOT_TOPLEVEL
++				| LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER) {
++			if (!arrangeable(view, output)) {
++				continue;
++			}
++			/* Start again at the top left before leaving the area */
++			if (i * step + box.height > area.height
++					|| i * step + box.width > area.width) {
++				i = 0;
++			}
++			box.x = area.x + i * step;
++			box.y = area.y + i * step;
++			place_frame(view, box);
++			i++;
++		}
++	}
++}
++
++void
++arrange_tile(struct server *server, bool horizontal)
++{
++	forget_undo(server);
++	struct output *output;
++	wl_list_for_each(output, &server->outputs, link) {
++		int count = count_views(server, output);
++		if (!output_is_usable(output) || !count) {
++			continue;
++		}
++		struct wlr_box area = output_usable_area_in_layout_coords(output);
++		/*
++		 * A grid, as Windows tiles: up to three windows share one
++		 * column (horizontal) or row (vertical); more make
++		 * floor(sqrt(n)) of them, later ones holding one more window
++		 * when the windows do not divide evenly.
++		 */
++		int lines = 1;
++		while ((lines + 1) * (lines + 1) <= count) {
++			lines++;
++		}
++		int line = 0, index = 0;
++		struct view *view;
++		/* Top-most first, so the active window gets the first cell */
++		for_each_view(view, &server->views,
++				LAB_VIEW_CRITERIA_CURRENT_WORKSPACE
++				| LAB_VIEW_CRITERIA_ROOT_TOPLEVEL
++				| LAB_VIEW_CRITERIA_NO_SKIP_WINDOW_SWITCHER) {
++			if (!arrangeable(view, output)) {
++				continue;
++			}
++			int in_line = count / lines + (line >= lines - count % lines);
++			int across = horizontal ? area.width : area.height;
++			int along = horizontal ? area.height : area.width;
++			int a0 = across * line / lines;
++			int a1 = across * (line + 1) / lines;
++			int b0 = along * index / in_line;
++			int b1 = along * (index + 1) / in_line;
++			struct wlr_box box;
++			if (horizontal) {
++				box = (struct wlr_box){area.x + a0, area.y + b0,
++					a1 - a0, b1 - b0};
++			} else {
++				box = (struct wlr_box){area.x + b0, area.y + a0,
++					b1 - b0, a1 - a0};
++			}
++			place_frame(view, box);
++			if (++index == in_line) {
++				index = 0;
++				line++;
++			}
++		}
++	}
++}
++
++void
++arrange_undo(struct server *server)
++{
++	struct view *view;
++	for_each_view(view, &server->views, LAB_VIEW_CRITERIA_NONE) {
++		if (!view->arrange_saved) {
++			continue;
++		}
++		view->arrange_saved = false;
++		if (view->fullscreen) {
++			continue;
++		}
++		view_restore_to(view, view->arrange_geometry);
++		if (view->arrange_maximized != VIEW_AXIS_NONE) {
++			/* Its natural geometry is still the one from before */
++			view_maximize(view, view->arrange_maximized,
++				/*store_natural_geometry*/ false);
++		}
++	}
++}
++
++static int
++handle_signal(int signal, void *data)
++{
++	struct server *server = data;
++	switch (signal - SIGRTMIN) {
++	case 1:
++		arrange_cascade(server);
++		break;
++	case 2:
++		arrange_tile(server, /*horizontal*/ true);
++		break;
++	case 3:
++		arrange_tile(server, /*horizontal*/ false);
++		break;
++	case 4:
++		arrange_undo(server);
++		break;
++	}
++	return 0;
++}
++
++void
++arrange_init(struct server *server)
++{
++	if (SIGRTMIN + ARRANGE_SIGNALS > SIGRTMAX) {
++		return;
++	}
++	for (int i = 0; i < ARRANGE_SIGNALS; i++) {
++		signal_sources[i] = wl_event_loop_add_signal(
++			server->wl_event_loop, SIGRTMIN + 1 + i,
++			handle_signal, server);
++	}
++	char number[16];
++	snprintf(number, sizeof(number), "%d", SIGRTMIN + 1);
++	if (setenv("LABWC_ARRANGE_SIGNAL", number, true) < 0) {
++		wlr_log_errno(WLR_ERROR, "unable to set LABWC_ARRANGE_SIGNAL");
++	}
++}
++
++void
++arrange_finish(void)
++{
++	for (int i = 0; i < ARRANGE_SIGNALS; i++) {
++		if (signal_sources[i]) {
++			wl_event_source_remove(signal_sources[i]);
++			signal_sources[i] = NULL;
++		}
++	}
++}
+diff --git a/src/meson.build b/src/meson.build
+index 40cf0f69..fbf5e507 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -1,5 +1,6 @@
+ labwc_sources = files(
+   'action.c',
++  'arrange.c',
+   'buffer.c',
+   'debug.c',
+   'desktop.c',
+diff --git a/src/server.c b/src/server.c
+index 03fd5cd0..de8c4aee 100644
+--- a/src/server.c
++++ b/src/server.c
+@@ -30,6 +30,7 @@
+ #endif
+ 
+ #include "drm-lease-v1-protocol.h"
++#include "arrange.h"
+ #include "common/macros.h"
+ #include "common/scaled-scene-buffer.h"
+ #include "config/rcxml.h"
+@@ -443,6 +444,7 @@ server_init(struct server *server)
+ 	sigchld_source = wl_event_loop_add_signal(
+ 		event_loop, SIGCHLD, handle_sigchld, server);
+ 	server->wl_event_loop = event_loop;
++	arrange_init(server);
+ 
+ 	/*
+ 	 * Prevent wayland clients that request the X11 clipboard but closing
+@@ -751,6 +753,7 @@ server_finish(struct server *server)
+ 	if (sighup_source) {
+ 		wl_event_source_remove(sighup_source);
+ 	}
++	arrange_finish();
+ 	wl_display_destroy_clients(server->wl_display);
+ 	wlr_backend_destroy(server->backend);
+ 	wlr_allocator_destroy(server->allocator);
+-- 
+2.43.0
+

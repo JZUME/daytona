@@ -74,6 +74,7 @@ daytona_add_smoke_test(smoke_window smoke_window.sh)
 daytona_add_smoke_test(smoke_taskbar smoke_taskbar.sh)
 daytona_add_smoke_test(smoke_taskbuttons smoke_taskbuttons.sh)
 daytona_add_smoke_test(smoke_taskdialog smoke_taskdialog.sh)
+daytona_add_smoke_test(smoke_arrange smoke_arrange.sh)
 daytona_add_smoke_test(smoke_startmenu smoke_startmenu.sh)
 daytona_add_smoke_test(smoke_desktop_icons smoke_desktop_icons.sh)
 # XEmbed tray icons through daytona-xembed-proxy; skipped without Xwayland.
