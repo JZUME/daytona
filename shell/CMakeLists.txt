@@ -131,6 +131,8 @@ add_library(daytona-shell-core STATIC
     toplevellist.h
     toplevelmanager.cpp
     toplevelmanager.h
+    windowarranger.cpp
+    windowarranger.h
     windowmenu.cpp
     windowmenu.h
     xdgmenu.cpp

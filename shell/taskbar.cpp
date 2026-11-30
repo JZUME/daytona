@@ -7,6 +7,7 @@
 #include "startbutton.h"
 #include "taskbarplacement.h"
 #include "tasklist.h"
+#include "windowarranger.h"
 
 #include <LayerShellQt/Window>
 #include <QApplication>
@@ -41,10 +42,50 @@ Taskbar::Taskbar(QWidget *parent)
     m_notificationArea->setFixedHeight(22);
     m_layout->addWidget(m_notificationArea);
 
-    // NT's taskbar menu, reduced to what applies (no Cascade or Tile, which
-    // need window placement the compositor owns).
+    // NT's taskbar menu, with Windows XP's Lock the Taskbar. Task Manager...
+    // is left out: Daytona has none. Undo items appear only when there is
+    // something to undo, as in NT.
     m_menu = new QMenu(this);
+    m_cascadeAction = m_menu->addAction(tr("&Cascade Windows"));
+    m_cascadeAction->setObjectName(QStringLiteral("cascade"));
+    m_tileHorizontallyAction = m_menu->addAction(tr("Tile Windows &Horizontally"));
+    m_tileHorizontallyAction->setObjectName(QStringLiteral("tileHorizontally"));
+    m_tileVerticallyAction = m_menu->addAction(tr("Tile Windows &Vertically"));
+    m_tileVerticallyAction->setObjectName(QStringLiteral("tileVertically"));
+    m_menu->addSeparator();
+    m_minimizeAllAction = m_menu->addAction(tr("&Minimize All Windows"));
+    m_minimizeAllAction->setObjectName(QStringLiteral("minimizeAll"));
+    m_undoArrangeAction = m_menu->addAction(tr("&Undo Cascade"));
+    m_undoArrangeAction->setObjectName(QStringLiteral("undoArrange"));
+    m_menu->addSeparator();
+    connect(m_cascadeAction, &QAction::triggered, this, [this] {
+        if (m_arranger)
+            m_arranger->cascade();
+    });
+    connect(m_tileHorizontallyAction, &QAction::triggered, this, [this] {
+        if (m_arranger)
+            m_arranger->tileHorizontally();
+    });
+    connect(m_tileVerticallyAction, &QAction::triggered, this, [this] {
+        if (m_arranger)
+            m_arranger->tileVertically();
+    });
+    connect(m_minimizeAllAction, &QAction::triggered, this, [this] {
+        if (!m_arranger)
+            return;
+        if (m_arranger->undo() == WindowArranger::Undo::MinimizeAll)
+            m_arranger->undoLast();
+        else
+            m_arranger->minimizeAll();
+    });
+    connect(m_undoArrangeAction, &QAction::triggered, this, [this] {
+        if (m_arranger)
+            m_arranger->undoLast();
+    });
+    connect(m_menu, &QMenu::aboutToShow, this, &Taskbar::updateMenu);
+    updateMenu();
     m_lockAction = m_menu->addAction(tr("&Lock the Taskbar"));
+    m_lockAction->setObjectName(QStringLiteral("lock"));
     m_lockAction->setCheckable(true);
     m_lockAction->setChecked(m_locked);
     connect(m_lockAction, &QAction::toggled, this, &Taskbar::setLocked);
@@ -107,6 +148,32 @@ void Taskbar::setSettings(Settings *settings)
             && m_settings->taskbarEdge() != m_edge && !m_dragging)
             setEdge(m_settings->taskbarEdge());
     });
+}
+
+void Taskbar::setArranger(WindowArranger *arranger)
+{
+    m_arranger = arranger;
+    updateMenu();
+}
+
+void Taskbar::updateMenu()
+{
+    const bool arrange = m_arranger && m_arranger->canArrange();
+    m_cascadeAction->setEnabled(arrange);
+    m_tileHorizontallyAction->setEnabled(arrange);
+    m_tileVerticallyAction->setEnabled(arrange);
+    const WindowArranger::Undo undo = m_arranger ? m_arranger->undo() : WindowArranger::Undo::None;
+    if (undo == WindowArranger::Undo::MinimizeAll) {
+        m_minimizeAllAction->setText(tr("&Undo Minimize All"));
+        m_minimizeAllAction->setEnabled(true);
+    } else {
+        m_minimizeAllAction->setText(tr("&Minimize All Windows"));
+        m_minimizeAllAction->setEnabled(m_arranger && m_arranger->canMinimizeAll());
+    }
+    m_undoArrangeAction->setVisible(
+        undo == WindowArranger::Undo::Cascade || undo == WindowArranger::Undo::Tile);
+    m_undoArrangeAction->setText(
+        undo == WindowArranger::Undo::Tile ? tr("&Undo Tile") : tr("&Undo Cascade"));
 }
 
 void Taskbar::setLocked(bool locked)

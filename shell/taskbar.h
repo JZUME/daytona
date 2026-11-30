@@ -17,6 +17,7 @@ namespace Daytona {
 class NotificationArea;
 class StartButton;
 class TaskList;
+class WindowArranger;
 
 // The NT taskbar: a strip along an edge of the primary screen (the bottom by
 // default) that reserves its space, so maximised windows clear it. Unlocked,
@@ -74,6 +75,10 @@ public:
     bool isLocked() const { return m_locked; }
     void setLocked(bool locked);
 
+    // Cascade, Tile and Minimize All in the right-click menu act through
+    // arranger; without one they are greyed out.
+    void setArranger(WindowArranger *arranger);
+
     // The right-click menu on empty taskbar space.
     QMenu *contextMenu() const { return m_menu; }
 
@@ -98,6 +103,8 @@ private:
     void applyLayerShell();
     void applyThickness();
     void updateCursor(const QPoint &pos);
+    // Enables and names the arrangement items for the windows now open.
+    void updateMenu();
 
     Settings *m_settings = nullptr;
     TaskbarEdge m_edge = TaskbarEdge::Bottom;
@@ -114,6 +121,12 @@ private:
     QBoxLayout *m_layout;
     QMenu *m_menu;
     QAction *m_lockAction;
+    QAction *m_cascadeAction;
+    QAction *m_tileHorizontallyAction;
+    QAction *m_tileVerticallyAction;
+    QAction *m_minimizeAllAction;
+    QAction *m_undoArrangeAction;
+    WindowArranger *m_arranger = nullptr;
     StartButton *m_startButton;
     NotificationArea *m_notificationArea;
     TaskList *m_taskList;

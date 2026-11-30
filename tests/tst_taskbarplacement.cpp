@@ -8,6 +8,8 @@
 #include "taskbarplacement.h"
 #include "taskbarproperties.h"
 #include "tasklist.h"
+#include "toplevellist.h"
+#include "windowarranger.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -76,7 +78,8 @@ private Q_SLOTS:
             taskbar.setSettings(&settings);
             QCOMPARE(taskbar.edge(), TaskbarEdge::Bottom);
             QVERIFY(taskbar.isLocked()); // locked by default
-            QAction *lock = taskbar.contextMenu()->actions().first();
+            auto *lock = taskbar.contextMenu()->findChild<QAction *>(QStringLiteral("lock"));
+            QVERIFY(lock);
             QCOMPARE(lock->text(), QStringLiteral("&Lock the Taskbar"));
             QVERIFY(lock->isCheckable() && lock->isChecked());
             QAction *properties = taskbar.contextMenu()->actions().last();
@@ -93,6 +96,55 @@ private Q_SLOTS:
         taskbar.setSettings(&settings);
         QVERIFY(!taskbar.isLocked());
         QCOMPARE(taskbar.edge(), TaskbarEdge::Left);
+    }
+
+    void arrangeMenu()
+    {
+        Taskbar taskbar;
+        QMenu *menu = taskbar.contextMenu();
+        auto action
+            = [menu](const char *name) { return menu->findChild<QAction *>(QLatin1String(name)); };
+        // No arranger: everything greyed out, no Undo.
+        QVERIFY(!action("cascade")->isEnabled());
+        QVERIFY(!action("tileHorizontally")->isEnabled());
+        QVERIFY(!action("minimizeAll")->isEnabled());
+        QVERIFY(!action("undoArrange")->isVisible());
+
+        ToplevelList list;
+        list.create(1);
+        list.done(1);
+        WindowArranger arranger;
+        arranger.setList(&list);
+        arranger.setMinimize([&list](quint32 id, bool minimized) {
+            const quint32 state = ToplevelList::Minimized;
+            list.setState(id,
+                minimized ? QByteArray(reinterpret_cast<const char *>(&state), sizeof(state))
+                          : QByteArray());
+            list.done(id);
+        });
+        arranger.setCommand({}); // a labwc without patch 0004
+        taskbar.setArranger(&arranger);
+        QVERIFY(!action("cascade")->isEnabled());
+        QVERIFY(action("minimizeAll")->isEnabled());
+
+        // Minimize All becomes Undo Minimize All, and back.
+        action("minimizeAll")->trigger();
+        QVERIFY(list.find(1)->minimized);
+        Q_EMIT menu->aboutToShow();
+        QCOMPARE(action("minimizeAll")->text(), QStringLiteral("&Undo Minimize All"));
+        action("minimizeAll")->trigger();
+        QVERIFY(!list.find(1)->minimized);
+        Q_EMIT menu->aboutToShow();
+        QCOMPARE(action("minimizeAll")->text(), QStringLiteral("&Minimize All Windows"));
+
+        // With labwc's signals, Tile offers Undo Tile.
+        arranger.setCommand([](WindowArranger::Command) { return true; });
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(action("cascade")->isEnabled());
+        action("tileVertically")->trigger();
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(action("undoArrange")->isVisible());
+        QCOMPARE(action("undoArrange")->text(), QStringLiteral("&Undo Tile"));
     }
 
     void verticalLayout()

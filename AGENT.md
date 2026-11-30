@@ -416,6 +416,18 @@ Right-clicking a taskbar button shows Restore, Move, Size, Minimise, Maximise, s
 
 ---
 
+## Taskbar Menu
+
+Right-clicking empty taskbar space shows NT 4.0's taskbar menu, with Windows XP's Lock the Taskbar: Cascade Windows, Tile Windows Horizontally, Tile Windows Vertically, separator, Minimize All Windows, separator, Lock the Taskbar, separator, Properties.
+
+* **Task Manager... is left out**: Daytona has none.
+* **Undo, one level, as in NT.** After Minimize All Windows the item reads Undo Minimize All, which restores the windows it minimised (until they are all back or closed). After a Cascade or Tile, an Undo Cascade or Undo Tile item appears below Minimize All Windows. A new arrangement replaces the undo.
+* **Minimize All** is done by the shell with foreign-toplevel requests (`shell/windowarranger.cpp`).
+* **Cascade and Tile** move and resize other programs' windows, which no Wayland protocol lets a shell ask for. Daytona's labwc does them (patch 0004) on real-time signals and exports `LABWC_ARRANGE_SIGNAL` to the programs it starts; the shell sends the signals only when that variable is set (any other signal would end labwc). With the system's labwc the items are greyed out. Windows are arranged on their own output, within the area the taskbar leaves free; minimised, fullscreen and dialog windows stay where they are.
+* Items that do not apply are greyed out: Cascade and Tile with no window to arrange, Minimize All with nothing to minimise.
+
+---
+
 ## Notification Balloons
 
 The shell implements the `org.freedesktop.Notifications` D-Bus service.

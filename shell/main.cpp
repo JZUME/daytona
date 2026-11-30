@@ -42,6 +42,7 @@
 #include "toplevelmanager.h"
 #include "volumecontrol.h"
 #include "waylandcheck.h"
+#include "windowarranger.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -207,6 +208,12 @@ int main(int argc, char *argv[])
     Daytona::Taskbar taskbar;
     taskbar.setSettings(&settings); // edge and lock state
     taskbar.taskList()->setManager(&toplevels);
+    // The taskbar menu's Cascade, Tile and Minimize All.
+    Daytona::WindowArranger arranger;
+    arranger.setList(&toplevels.list());
+    arranger.setMinimize(
+        [&toplevels](quint32 id, bool minimized) { toplevels.setMinimized(id, minimized); });
+    taskbar.setArranger(&arranger);
     // Tray icons from StatusNotifierItem applications.
     Daytona::StatusNotifierHost trayHost(QDBusConnection::sessionBus());
     if (trayHost.start())
