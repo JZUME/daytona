@@ -34,14 +34,29 @@ case "$(echo "${LABWC_UPDATE_ACTIVATION_ENV:-}" | tr '[:upper:]' '[:lower:]')" i
     ;;
 esac
 
-daytona-shell >/dev/null 2>&1 &
+# Daytona's helper programs, installed beside this file's share/daytona/labwc.
+libexec="$(dirname "$(readlink -f "$0")")/../../../libexec/daytona"
+
+# The shell, started again if it crashes (daytona-run-shell). Its output,
+# and the polkit agent's, is kept for bug reports by daytona-log: in the
+# journal (journalctl --user -t daytona-shell), or else in
+# ~/.local/state/daytona/daytona-shell.log.
+if [ -x "$libexec/daytona-log" ] && [ -x "$libexec/daytona-run-shell" ]; then
+    "$libexec/daytona-log" daytona-shell "$libexec/daytona-run-shell" &
+else
+    daytona-shell >/dev/null 2>&1 &
+fi
 
 # The polkit authentication agent, which asks for an administrator password
 # (pkexec, mounting drives, Shut Down when logind asks). LXQt's agent is Qt,
 # so it takes the daytona style; its own autostart entry is OnlyShowIn=LXQt,
 # so the session starts it here rather than through dex.
 if command -v lxqt-policykit-agent >/dev/null; then
-    lxqt-policykit-agent >/dev/null 2>&1 &
+    if [ -x "$libexec/daytona-log" ]; then
+        "$libexec/daytona-log" lxqt-policykit-agent lxqt-policykit-agent &
+    else
+        lxqt-policykit-agent >/dev/null 2>&1 &
+    fi
 fi
 
 # Then the applications in the XDG autostart directories (~/.config/autostart
@@ -82,7 +97,7 @@ fi
     # their icons beside the others. Only with Xwayland (labwc sets DISPLAY
     # for it), and before the autostart applications, so it is there when
     # they look for a tray. It ends with the X display, at log off.
-    xembed_proxy="$(dirname "$(readlink -f "$0")")/../../../libexec/daytona/daytona-xembed-proxy"
+    xembed_proxy="$libexec/daytona-xembed-proxy"
     if [ -n "${DISPLAY:-}" ] && [ -x "$xembed_proxy" ] && command -v Xwayland >/dev/null; then
         "$xembed_proxy" &
     fi
@@ -95,4 +110,10 @@ fi
         sh -c "exec $DAYTONA_IBUS_EXEC" &
     fi
     XDG_CONFIG_DIRS="$xdg_config_dirs" dex --autostart --environment Daytona
-} >/dev/null 2>&1 &
+} 2>&1 | if [ -x "$libexec/daytona-log" ]; then
+    # In the journal only (journalctl --user -t daytona-autostart): with
+    # no journal, applications' output could grow a log file without limit.
+    "$libexec/daytona-log" --journal-only daytona-autostart
+else
+    cat >/dev/null
+fi &

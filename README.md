@@ -111,10 +111,21 @@ Then install:
 sudo apt update && sudo apt install daytona
 ```
 
-Updates then come with `sudo apt update && sudo apt upgrade`. To report a crash, also install
-`daytona-dbgsym` (debug symbols for the shell and Daytona's labwc) so backtraces show function
-names. Log out and back in after an update
+Updates then come with `sudo apt update && sudo apt upgrade`. Log out and back in after an update
 of Daytona; your settings (colour scheme, wallpaper, taskbar) are kept.
+
+To report a crash, also install `daytona-dbgsym` (debug symbols for the shell and Daytona's labwc)
+so backtraces show function names, and include the shell's log. If the shell (taskbar, Start menu,
+desktop) crashes, it is started again within a few seconds; after 5 crashes in a minute it stops,
+and a message offers Retry or Log Off. Its log, with every crash and warning, is in the journal:
+
+```bash
+journalctl --user -t daytona-shell        # or: journalctl -b -t daytona-shell
+```
+
+Without systemd's journal it is `~/.local/state/daytona/daytona-shell.log` instead (kept to about
+1 MiB, with the one before in `daytona-shell.log.old`). The polkit agent logs the same way as
+`lxqt-policykit-agent`, and autostart applications to the journal as `daytona-autostart`.
 
 The packages can also be installed by hand: download them from a GitHub release, or from the
 **Packages (amd64)** or **Packages (arm64)** artifact of a CI run, or build them yourself (below),

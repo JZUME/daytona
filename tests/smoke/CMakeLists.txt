@@ -196,6 +196,33 @@ else()
     message(STATUS "wlrctl or swayidle not found: screen saver smoke test disabled")
 endif()
 
+# The shell is started again when it crashes, and its output is kept in
+# the log file (nojournal/ stands in for a systemd-cat without a journal).
+if(GDBUS_EXECUTABLE)
+    add_test(NAME smoke_shell_restart
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-session.sh ${SMOKE_PREFIX} 60
+            ${CMAKE_CURRENT_SOURCE_DIR}/smoke_shell_restart.sh)
+    set_tests_properties(smoke_shell_restart PROPERTIES
+        FIXTURES_REQUIRED smoke
+        LABELS smoke
+        TIMEOUT 90
+        ENVIRONMENT "PATH=$<TARGET_FILE_DIR:daytona-pixelcheck>:${CMAKE_CURRENT_SOURCE_DIR}/nojournal:$ENV{PATH}")
+else()
+    message(STATUS "gdbus not found: shell restart smoke test disabled")
+endif()
+# After 5 crashes in a minute it is not started again, and a message offers
+# Retry. The restarts wait 18 seconds in all, so this one gets longer.
+if(WLRCTL_EXECUTABLE)
+    add_test(NAME smoke_shell_give_up
+        COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run-session.sh ${SMOKE_PREFIX} 90
+            ${CMAKE_CURRENT_SOURCE_DIR}/smoke_shell_give_up.sh)
+    set_tests_properties(smoke_shell_give_up PROPERTIES
+        FIXTURES_REQUIRED smoke
+        LABELS smoke
+        TIMEOUT 120
+        ENVIRONMENT "PATH=$<TARGET_FILE_DIR:daytona-pixelcheck>:${CMAKE_CURRENT_SOURCE_DIR}/nojournal:$ENV{PATH}")
+endif()
+
 # Print Screen, through grim and wl-clipboard.
 find_program(WL_PASTE_EXECUTABLE wl-paste)
 if(WL_PASTE_EXECUTABLE)

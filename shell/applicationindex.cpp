@@ -146,6 +146,18 @@ void ApplicationIndex::watch()
         m_watcher.addPaths(toAdd);
 }
 
+bool startProgram(const QString &program, const QStringList &arguments,
+    const QString &workingDirectory, qint64 *pid)
+{
+    QProcess process;
+    process.setProgram(program);
+    process.setArguments(arguments);
+    process.setWorkingDirectory(workingDirectory);
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    return process.startDetached(pid);
+}
+
 LaunchResult launch(
     const DesktopEntry &entry, const QStringList &files, const QStringList &terminalCommand)
 {
@@ -162,7 +174,7 @@ LaunchResult launch(
     if (workingDirectory.isEmpty() || !QDir(workingDirectory).exists())
         workingDirectory = QDir::homePath();
     qint64 pid = 0;
-    if (!QProcess::startDetached(program, *command, workingDirectory, &pid))
+    if (!startProgram(program, *command, workingDirectory, &pid))
         return { false, QStringLiteral("could not start %1").arg(program) };
     qCDebug(lcApps) << "launched" << entry.id << "as pid" << pid;
     return { true, {} };

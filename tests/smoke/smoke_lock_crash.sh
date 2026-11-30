@@ -60,7 +60,8 @@ fi
 second="$(shell_children daytona-lock)"
 wait_for_pixels 10 512 $taskbar '#008080' 512 384 '#c0c0c0'
 
-# The shell exits: the locker is a separate process and the lock holds.
+# The shell exits: the locker is a separate process and the lock holds,
+# also once daytona-run-shell has started the shell again.
 kill -TERM "$(session_shell)"
 taskbar_hidden 2
 if ! alive "$second"; then

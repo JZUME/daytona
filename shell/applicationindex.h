@@ -76,6 +76,12 @@ struct LaunchResult
     QString error;
 };
 
+// Starts a program detached, as QProcess::startDetached does, but with its
+// output thrown away: the shell's own output is its log (see
+// session/daytona-log), and programs it starts are not part of that.
+bool startProgram(const QString &program, const QStringList &arguments = {},
+    const QString &workingDirectory = {}, qint64 *pid = nullptr);
+
 // Starts an application detached, with structured arguments and no shell.
 // Terminal applications run inside terminalCommand.
 LaunchResult launch(const DesktopEntry &entry, const QStringList &files = {},

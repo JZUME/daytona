@@ -1,0 +1,52 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Keeps the output of a session program, for bug reports.
+#
+# Usage: daytona-log [--journal-only] TAG [COMMAND [ARGS...]]
+#
+# Runs COMMAND with its output (standard output and error) in the systemd
+# journal, tagged TAG (journalctl --user -t TAG), when there is a journal to
+# write to. Otherwise the output is added to $XDG_STATE_HOME/daytona/TAG.log
+# (~/.local/state/daytona/TAG.log), which is kept small: when a program
+# starts logging to it and it is over 1 MiB, it is moved to TAG.log.old,
+# replacing the one before. With --journal-only, the output is thrown away
+# when there is no journal, for programs whose output could grow a file
+# without limit. Without COMMAND, logs its own input.
+#
+# COMMAND sees DAYTONA_LOG: "journal", the log file, or empty when the
+# output is thrown away.
+journal_only=""
+if [ "${1:-}" = --journal-only ]; then
+    journal_only=yes
+    shift
+fi
+tag="${1:?usage: daytona-log [--journal-only] TAG [COMMAND [ARGS...]]}"
+shift
+
+# systemd-cat fails, without running anything, when it cannot reach the
+# journal (no systemd, or a container without journald).
+if command -v systemd-cat >/dev/null 2>&1 \
+    && systemd-cat -t "$tag" true >/dev/null 2>&1; then
+    export DAYTONA_LOG=journal
+    exec systemd-cat -t "$tag" "$@"
+fi
+
+log=""
+if [ -z "$journal_only" ]; then
+    dir="${XDG_STATE_HOME:-$HOME/.local/state}/daytona"
+    if (umask 077 && mkdir -p "$dir") 2>/dev/null; then
+        log="$dir/$tag.log"
+        if [ -f "$log" ] && [ "$(wc -c <"$log")" -gt 1048576 ]; then
+            mv -f "$log" "$log.old"
+        fi
+        if ! (umask 077 && : >>"$log") 2>/dev/null; then
+            log=""
+        fi
+    fi
+fi
+export DAYTONA_LOG="$log"
+[ -n "$log" ] || log=/dev/null
+if [ $# -eq 0 ]; then
+    exec cat >>"$log"
+fi
+exec "$@" >>"$log" 2>&1

@@ -7,6 +7,8 @@ usr/bin/daytona-themetool
 usr/libexec/daytona/labwc
 usr/libexec/daytona/daytona-lock
 usr/libexec/daytona/daytona-xembed-proxy
+usr/libexec/daytona/daytona-log
+usr/libexec/daytona/daytona-run-shell
 usr/lib/*/qt6/plugins/styles/libdaytonastyle.so
 usr/share/daytona
 usr/share/themes/Daytona

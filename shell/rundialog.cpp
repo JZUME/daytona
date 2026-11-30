@@ -2,6 +2,7 @@
 
 #include "rundialog.h"
 
+#include "applicationindex.h"
 #include "settings.h"
 
 #include <QComboBox>
@@ -148,7 +149,7 @@ void RunDialog::accept()
     case RunDecision::Kind::Nothing:
         return;
     case RunDecision::Kind::Open:
-        if (!QProcess::startDetached(QStringLiteral("xdg-open"), { decision.target })) {
+        if (!startProgram(QStringLiteral("xdg-open"), { decision.target })) {
             showError(text, tr("Cannot open '%1'.").arg(decision.target));
             return;
         }
@@ -165,8 +166,8 @@ void RunDialog::accept()
         // as NT's Run did through the command interpreter. This is the one
         // place Daytona uses a shell; it runs as the user and is not a
         // privilege boundary.
-        if (!QProcess::startDetached(QStringLiteral("/bin/sh"),
-                { QStringLiteral("-c"), decision.target }, QDir::homePath())) {
+        if (!startProgram(QStringLiteral("/bin/sh"), { QStringLiteral("-c"), decision.target },
+                QDir::homePath())) {
             showError(text, tr("Cannot run '%1'.").arg(decision.target));
             return;
         }
