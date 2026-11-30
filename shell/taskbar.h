@@ -98,6 +98,10 @@ protected:
     void contextMenuEvent(QContextMenuEvent *event) override;
     void enterEvent(QEnterEvent *event) override;
     void leaveEvent(QEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dragLeaveEvent(QDragLeaveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 
 private:
     void applyLayerShell();
@@ -116,6 +120,7 @@ private:
     bool m_onTop = true;
     bool m_autoHide = false;
     bool m_collapsed = false;
+    bool m_dragOver = false; // a drag is over the taskbar (not a button)
     QTimer *m_hideTimer;
     std::function<bool()> m_keepShown;
     QBoxLayout *m_layout;

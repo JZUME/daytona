@@ -7,6 +7,7 @@
 #include "taskbar.h"
 #include "taskbarplacement.h"
 #include "taskbarproperties.h"
+#include "taskbutton.h"
 #include "tasklist.h"
 #include "toplevellist.h"
 #include "windowarranger.h"
@@ -14,6 +15,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QMenu>
+#include <QMimeData>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -261,6 +263,97 @@ private Q_SLOTS:
         taskbar.setAutoHide(false);
         QVERIFY(!taskbar.isCollapsed());
         QCOMPARE(taskbar.height(), Taskbar::RowHeight);
+    }
+
+    void dragOverTaskButton()
+    {
+        // A drag held over a window button asks for its window after the
+        // delay; the button never takes the drop.
+        TaskButton button(1);
+        button.resize(160, 22);
+        QSignalSpy activated(&button, &TaskButton::dragHoverActivated);
+        QSignalSpy hovering(&button, &TaskButton::dragHoverChanged);
+        QMimeData data;
+        data.setText(QStringLiteral("text"));
+        const QPoint pos(80, 11);
+
+        QDragEnterEvent enter(pos, Qt::CopyAction, &data, Qt::LeftButton, {});
+        QApplication::sendEvent(&button, &enter);
+        QVERIFY(enter.isAccepted()); // so that the leave comes
+        QVERIFY(button.isDragHovering());
+        QCOMPARE(hovering.count(), 1);
+        QDragMoveEvent move(pos, Qt::CopyAction, &data, Qt::LeftButton, {});
+        move.accept();
+        QApplication::sendEvent(&button, &move);
+        QVERIFY(!move.isAccepted()); // nothing can be dropped here
+        QTRY_COMPARE_WITH_TIMEOUT(activated.count(), 1, 2000);
+
+        // Moved off before the delay: nothing.
+        activated.clear();
+        QDragEnterEvent again(pos, Qt::CopyAction, &data, Qt::LeftButton, {});
+        QApplication::sendEvent(&button, &again);
+        QTest::qWait(TaskButton::DragHoverDelay / 2);
+        QDragLeaveEvent leave;
+        QApplication::sendEvent(&button, &leave);
+        QVERIFY(!button.isDragHovering());
+        QTest::qWait(TaskButton::DragHoverDelay);
+        QCOMPARE(activated.count(), 0);
+
+        // Released over the button before the delay: nothing, and the
+        // drop is refused.
+        QDragEnterEvent third(pos, Qt::CopyAction, &data, Qt::LeftButton, {});
+        QApplication::sendEvent(&button, &third);
+        QDropEvent drop(QPointF(pos), Qt::CopyAction, &data, Qt::LeftButton, {});
+        drop.accept();
+        QApplication::sendEvent(&button, &drop);
+        QVERIFY(!drop.isAccepted());
+        QVERIFY(!button.isDragHovering());
+        QTest::qWait(TaskButton::DragHoverDelay + 200);
+        QCOMPARE(activated.count(), 0);
+    }
+
+    void dragShowsAutoHiddenTaskbar()
+    {
+        Taskbar taskbar;
+        taskbar.move(200, 300);
+        taskbar.resize(1024, Taskbar::RowHeight);
+        taskbar.show();
+        taskbar.setAutoHide(true);
+        QVERIFY(taskbar.isCollapsed());
+        QMimeData data;
+        data.setText(QStringLiteral("text"));
+
+        // A drag reaching the strip shows the taskbar, as the pointer does.
+        QDragEnterEvent enter(QPoint(500, 1), Qt::CopyAction, &data, Qt::LeftButton, {});
+        QApplication::sendEvent(&taskbar, &enter);
+        QVERIFY(!taskbar.isCollapsed());
+        QDragMoveEvent move(QPoint(500, 1), Qt::CopyAction, &data, Qt::LeftButton, {});
+        move.accept();
+        QApplication::sendEvent(&taskbar, &move);
+        QVERIFY(!move.isAccepted()); // nothing is dropped on the taskbar
+
+        // Still over it: it stays.
+        taskbar.collapseLater();
+        QTest::qWait(1200);
+        QVERIFY(!taskbar.isCollapsed());
+
+        // The drag moves on to a window button: still shown.
+        QDragLeaveEvent leave;
+        QApplication::sendEvent(&taskbar, &leave);
+        auto *button = new TaskButton(1, taskbar.taskList());
+        // TaskList forwards its own buttons' signal; this one is added by
+        // hand, so forward it the same way.
+        connect(
+            button, &TaskButton::dragHoverChanged, taskbar.taskList(), &TaskList::dragHoverChanged);
+        QDragEnterEvent onButton(QPoint(10, 10), Qt::CopyAction, &data, Qt::LeftButton, {});
+        QApplication::sendEvent(button, &onButton);
+        QTest::qWait(1200);
+        QVERIFY(!taskbar.isCollapsed());
+
+        // The drag leaves the taskbar: it hides again.
+        QDragLeaveEvent leaveButton;
+        QApplication::sendEvent(button, &leaveButton);
+        QTRY_VERIFY_WITH_TIMEOUT(taskbar.isCollapsed(), 2000);
     }
 
     void optionsFollowSettings()

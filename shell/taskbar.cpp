@@ -13,6 +13,7 @@
 #include <QApplication>
 #include <QBoxLayout>
 #include <QContextMenuEvent>
+#include <QDragEnterEvent>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -37,6 +38,13 @@ Taskbar::Taskbar(QWidget *parent)
     m_startButton = new StartButton(this);
     m_layout->addWidget(m_startButton, 0, Qt::AlignLeft | Qt::AlignTop);
     m_taskList = new TaskList(this);
+    // A drag over a window button shows an auto-hidden taskbar too.
+    connect(m_taskList, &TaskList::dragHoverChanged, this, [this](bool hovering) {
+        if (hovering)
+            expand();
+        else
+            collapseLater();
+    });
     m_layout->addWidget(m_taskList, 1);
     m_notificationArea = new NotificationArea(this);
     m_notificationArea->setFixedHeight(22);
@@ -102,7 +110,8 @@ Taskbar::Taskbar(QWidget *parent)
         if (!m_autoHide || m_collapsed)
             return;
         const bool keep = QApplication::activePopupWidget() || (m_keepShown && m_keepShown())
-            || underMouse() || m_dragging || m_resizing;
+            || underMouse() || m_dragging || m_resizing || m_dragOver
+            || m_taskList->isDragHovering();
         if (keep) {
             m_hideTimer->start(); // check again shortly
             return;
@@ -113,6 +122,10 @@ Taskbar::Taskbar(QWidget *parent)
 
     // For the resize cursor over the inner edge.
     setMouseTracking(true);
+    // A drag (a file, text) reaching an auto-hidden taskbar shows it, as
+    // the pointer does, so the window buttons can be reached. Nothing is
+    // ever dropped on the taskbar itself.
+    setAcceptDrops(true);
     setEdge(TaskbarEdge::Bottom);
 }
 
@@ -248,6 +261,33 @@ void Taskbar::leaveEvent(QEvent *event)
 {
     collapseLater();
     QWidget::leaveEvent(event);
+}
+
+void Taskbar::dragEnterEvent(QDragEnterEvent *event)
+{
+    // Accepted only so that the leave comes here.
+    m_dragOver = true;
+    expand();
+    event->accept();
+}
+
+void Taskbar::dragMoveEvent(QDragMoveEvent *event)
+{
+    event->ignore();
+}
+
+void Taskbar::dragLeaveEvent(QDragLeaveEvent *event)
+{
+    m_dragOver = false;
+    collapseLater();
+    event->accept();
+}
+
+void Taskbar::dropEvent(QDropEvent *event)
+{
+    m_dragOver = false;
+    collapseLater();
+    event->ignore();
 }
 
 int Taskbar::thickness() const

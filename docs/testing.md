@@ -62,7 +62,8 @@ they contain text. The smoke tests check chosen pixels of them instead.
 | `daytona-smoke-keys` | A virtual keyboard: `ctrl+alt+Delete`, `alt+F4`, `super+l`, `text:...`, `Return` |
 | `window_exists` / `window_focused` / `window_minimized` (`lib.sh`) | What the compositor reports about a window, by exact title (`wlrctl toplevel`) |
 | `session_shell`, `shell_children NAME` (`lib.sh`) | This session's `daytona-shell` and the programs it started, never another session's or a zombie |
-| `daytona-smoke-window --title NAME` | A window with a known title and a magenta client area |
+| `daytona-smoke-window --title NAME` | A window with a known title and a magenta client area; `--drag` starts a drag of text when pressed, `--drop FILE` writes text dropped on it to FILE |
+| `daytona-smoke-pointer W H` | A pointer kept for a whole script: `move`, `click`, `press`/`release` (for drags) and `sleep` lines on its standard input |
 
 Prefer checking an outcome another program can see (the compositor's window state, a file that a
 command created, a process that exited) over checking the shell's own idea of it.
@@ -125,6 +126,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Taskbar along the bottom, maximised windows stop above it | E2E | `smoke_taskbar` |
 | Taskbar buttons: one per window, pressed when active, dialogs share the owner's | E2E | `smoke_taskbuttons`, `smoke_taskdialog` |
 | Taskbar buttons: click to minimise, restore, activate | E2E | `smoke_taskbar_click` |
+| Drag held over a taskbar button brings its window forward; the drop lands in that window; a short hover or a release on the button does nothing; an auto-hidden taskbar shows for a drag | E2E + unit | `smoke_taskbar_drag` (drags from a Wayland Qt window), `tst_taskbarplacement`; drags from X11 programs through Xwayland and from file managers are **assumed** |
 | Taskbar button right-click menu (Restore, Minimize, Maximize, Close) | Unit | `tst_windowmenu`; never clicked in a session |
 | Taskbar menu: Cascade, Tile, Minimize All and Undo (patched labwc) | E2E + unit | `smoke_arrange`, `tst_windowarranger` |
 | Moving and resizing the taskbar (unlocked) | Unit | `tst_taskbarplacement`; dragging is **assumed** |
@@ -225,6 +227,7 @@ by what they need.
 
 - [ ] Double-click My Computer, Network Neighborhood and Recycle Bin: each opens in the file manager.
 - [ ] Drag desktop icons to new places; they stay after logging off and on.
+- [ ] Drag a file from the file manager and hold it over a minimised window's taskbar button: the window comes forward and the file can be dropped into it. Try the same from an X11 app (for example under Wine) and with Auto hide on.
 - [ ] Right-click the desktop: Arrange Icons, Line up Icons, Paste, New > Folder and Properties work.
 - [ ] Start > Programs: launch an app from a program group; it appears with its own icon.
 - [ ] Start > Find: opens the file manager's search.

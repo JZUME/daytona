@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDragEnterEvent>
 #include <QStyle>
 
 namespace Daytona {
@@ -28,6 +29,11 @@ TaskButton::TaskButton(quint32 id, QWidget *parent)
     setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     setIconSize(QSize(IconSize, IconSize));
     setFixedHeight(ButtonHeight);
+
+    setAcceptDrops(true);
+    m_dragHoverTimer.setSingleShot(true);
+    m_dragHoverTimer.setInterval(DragHoverDelay);
+    connect(&m_dragHoverTimer, &QTimer::timeout, this, &TaskButton::dragHoverActivated);
 }
 
 QIcon TaskButton::iconForAppId(const QString &appId)
@@ -79,6 +85,44 @@ void TaskButton::resizeEvent(QResizeEvent *event)
 {
     QToolButton::resizeEvent(event);
     updateText();
+}
+
+void TaskButton::dragEnterEvent(QDragEnterEvent *event)
+{
+    // Accepted only so that the moves and the leave come here; every move
+    // is refused, so the pointer shows that nothing can be dropped.
+    setDragHovering(true);
+    m_dragHoverTimer.start();
+    event->accept();
+}
+
+void TaskButton::dragMoveEvent(QDragMoveEvent *event)
+{
+    event->ignore();
+}
+
+void TaskButton::dragLeaveEvent(QDragLeaveEvent *event)
+{
+    setDragHovering(false);
+    m_dragHoverTimer.stop();
+    event->accept();
+}
+
+void TaskButton::dropEvent(QDropEvent *event)
+{
+    // Released over the button: nothing happens. (NT showed a message box
+    // saying a file cannot be dropped on a taskbar button.)
+    setDragHovering(false);
+    m_dragHoverTimer.stop();
+    event->ignore();
+}
+
+void TaskButton::setDragHovering(bool hovering)
+{
+    if (hovering == m_dragHovering)
+        return;
+    m_dragHovering = hovering;
+    Q_EMIT dragHoverChanged(hovering);
 }
 
 void TaskButton::updateText()

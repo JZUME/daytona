@@ -6,6 +6,7 @@
 // Reads commands from standard input until it ends:
 //     move X Y          (logical pixels, on a WIDTHxHEIGHT layout)
 //     click left|right|middle
+//     press left|right|middle, release left|right|middle (for drags)
 //     sleep MILLISECONDS
 //     daytona-smoke-pointer WIDTH HEIGHT
 
@@ -41,6 +42,15 @@ uint32_t now()
     timespec ts {};
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return uint32_t(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+}
+
+uint32_t buttonCode(const char *name)
+{
+    if (std::strcmp(name, "right") == 0)
+        return BTN_RIGHT;
+    if (std::strcmp(name, "middle") == 0)
+        return BTN_MIDDLE;
+    return BTN_LEFT;
 }
 
 } // namespace
@@ -80,14 +90,19 @@ int main(int argc, char *argv[])
             zwlr_virtual_pointer_v1_motion_absolute(pointer, now(), x, y, width, height);
             zwlr_virtual_pointer_v1_frame(pointer);
         } else if (std::sscanf(line, "click %15s", name) == 1) {
-            const uint32_t button = std::strcmp(name, "right") == 0 ? BTN_RIGHT
-                : std::strcmp(name, "middle") == 0                  ? BTN_MIDDLE
-                                                                    : BTN_LEFT;
             for (const auto state :
                 { WL_POINTER_BUTTON_STATE_PRESSED, WL_POINTER_BUTTON_STATE_RELEASED }) {
-                zwlr_virtual_pointer_v1_button(pointer, now(), button, state);
+                zwlr_virtual_pointer_v1_button(pointer, now(), buttonCode(name), state);
                 zwlr_virtual_pointer_v1_frame(pointer);
             }
+        } else if (std::sscanf(line, "press %15s", name) == 1) {
+            zwlr_virtual_pointer_v1_button(
+                pointer, now(), buttonCode(name), WL_POINTER_BUTTON_STATE_PRESSED);
+            zwlr_virtual_pointer_v1_frame(pointer);
+        } else if (std::sscanf(line, "release %15s", name) == 1) {
+            zwlr_virtual_pointer_v1_button(
+                pointer, now(), buttonCode(name), WL_POINTER_BUTTON_STATE_RELEASED);
+            zwlr_virtual_pointer_v1_frame(pointer);
         } else if (std::sscanf(line, "sleep %u", &ms) == 1) {
             wl_display_roundtrip(display);
             timespec pause { time_t(ms / 1000), long(ms % 1000) * 1000000 };
