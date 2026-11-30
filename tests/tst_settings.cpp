@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "settings.h"
+#include "settingsmigration.h"
 
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -146,15 +148,27 @@ private Q_SLOTS:
         QCOMPARE(s.colourScheme(), QStringLiteral("Daytona Classic"));
     }
 
-    void oldSchemeNameIsMigrated()
+    void readsSchemeNameAsWritten()
     {
-        // daytona.ini files from before the rename name the default scheme
-        // "Windows Standard"; it reads as Daytona Classic.
+        // The old name "Windows Standard" is rewritten once by the settings
+        // migration (tst_settingsmigration), not aliased on every read.
         const QString file = path(QStringLiteral("oldscheme.ini"));
-        writeFile(file, "[Appearance]\nColourScheme=Windows Standard\n");
-        QCOMPARE(Settings(file).colourScheme(), QStringLiteral("Daytona Classic"));
         writeFile(file, "[Appearance]\nColourScheme=Dangerous Creatures\n");
         QCOMPARE(Settings(file).colourScheme(), QStringLiteral("Dangerous Creatures"));
+    }
+
+    void newFileHasCurrentVersion()
+    {
+        // A file the shell creates is not taken for version 0 at the next
+        // start-up.
+        const QString file = path(QStringLiteral("newversion.ini"));
+        Settings(file).setShowClock(false);
+        const QSettings ini(file, QSettings::IniFormat);
+        QCOMPARE(Daytona::settingsVersion(ini), Daytona::CurrentSettingsVersion);
+        // An existing version is left as it is.
+        writeFile(file, "[General]\nSettingsVersion=99\n");
+        Settings(file).setShowClock(true);
+        QCOMPARE(Daytona::settingsVersion(QSettings(file, QSettings::IniFormat)), 99);
     }
 
     void pointerScheme()

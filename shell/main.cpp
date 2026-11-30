@@ -28,6 +28,7 @@
 #include "screenlock.h"
 #include "screensaverservice.h"
 #include "settings.h"
+#include "settingsmigration.h"
 #include "shellservice.h"
 #include "shutdowndialog.h"
 #include "soundsproperties.h"
@@ -89,6 +90,27 @@ int printScreen(int argc, char *argv[], int index, bool activeWindow)
     return Daytona::ShellService::requestPrintScreen(activeWindow, file) ? 0 : 1;
 }
 
+// Brings daytona.ini up to this version's settings layout (see
+// settingsmigration.h), before anything reads it.
+void migrateSettings()
+{
+    const QString path = Daytona::Settings::defaultFilePath();
+    QString error;
+    switch (Daytona::migrateSettingsFile(path, &error)) {
+    case Daytona::SettingsMigration::Missing:
+    case Daytona::SettingsMigration::UpToDate:
+        break;
+    case Daytona::SettingsMigration::Migrated:
+        qCInfo(lcShell) << "Updated" << path << "to settings version"
+                        << Daytona::CurrentSettingsVersion;
+        break;
+    case Daytona::SettingsMigration::Newer:
+    case Daytona::SettingsMigration::Failed:
+        qCWarning(lcShell).noquote() << error;
+        break;
+    }
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -112,6 +134,7 @@ int main(int argc, char *argv[])
     // daytona-session writes at log on.
     if (hasArgument(argc, argv, "--labwc-environment")) {
         QCoreApplication app(argc, argv);
+        migrateSettings();
         const Daytona::Settings settings(Daytona::Settings::defaultFilePath());
         const QByteArray text = Daytona::labwcEnvironment(
             Daytona::sessionKeyboard(&settings, Daytona::systemKeyboard()));
@@ -125,6 +148,7 @@ int main(int argc, char *argv[])
         QCoreApplication app(argc, argv);
         if (index + 1 >= argc)
             return 2;
+        migrateSettings();
         const Daytona::Settings settings(Daytona::Settings::defaultFilePath());
         QString error;
         if (!Daytona::writeLabwcRc(
@@ -194,6 +218,7 @@ int main(int argc, char *argv[])
                            << "the taskbar will not show window buttons";
     }
 
+    migrateSettings();
     Daytona::Settings settings(Daytona::Settings::defaultFilePath());
 
     // GTK 3 applications use the cursor theme and size in their settings.ini
