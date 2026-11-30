@@ -148,3 +148,12 @@ set_tests_properties(tst_datetime PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscre
 daytona_add_test(tst_greeter daytona-greeter-core)
 target_compile_definitions(tst_greeter PRIVATE DAYTONA_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
 set_tests_properties(tst_greeter PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+
+# The style's controls in every state at 1x and 2x, pixel for pixel against
+# data/visual/ (no text, so independent of fonts). See the test for how to
+# regenerate the images after an intended change.
+daytona_add_test(tst_stylevisual daytona-style)
+target_compile_definitions(tst_stylevisual PRIVATE
+    DAYTONA_VISUAL_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data/visual")
+set_tests_properties(tst_stylevisual PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/stylevisual-config;QT_STYLE_OVERRIDE=")
