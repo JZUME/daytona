@@ -101,6 +101,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Taskbar buttons: one per window, pressed when active, dialogs share the owner's | E2E | `smoke_taskbuttons`, `smoke_taskdialog` |
 | Taskbar buttons: click to minimise, restore, activate | E2E | `smoke_taskbar_click` |
 | Taskbar button right-click menu (Restore, Minimize, Maximize, Close) | Unit | `tst_windowmenu`; never clicked in a session |
+| Taskbar menu: Cascade, Tile, Minimize All and Undo (patched labwc) | E2E + unit | `smoke_arrange`, `tst_windowarranger` |
 | Moving and resizing the taskbar (unlocked) | Unit | `tst_taskbarplacement`; dragging is **assumed** |
 | Start menu: open/close by button, key, Ctrl+Esc, Esc, Windows key | E2E | `smoke_startmenu`, `smoke_keybindings` |
 | Start menu: submenus on hover | E2E | `smoke_startmenu_hover` |
