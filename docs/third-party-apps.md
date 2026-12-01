@@ -160,8 +160,10 @@ without the Daytona theme.
 labwc adds `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP`, `DISPLAY`, the cursor
 variables, `XDG_SESSION_TYPE`, `LABWC_PID` and `LABWC_VER` to both
 activation environments when it starts. Daytona's labwc `autostart` file adds
-`GTK_THEME`, `QT_STYLE_OVERRIDE` and `XDG_SESSION_DESKTOP`, so these programs
-take the Daytona GTK theme and Qt style like the rest of the session.
+`GTK_THEME`, `QT_STYLE_OVERRIDE`, `XDG_SESSION_DESKTOP` and `XDG_CONFIG_DIRS`
+(which starts with Daytona's own GTK `settings.ini` directory), so these
+programs take the Daytona GTK theme, icons, cursors and Qt style like the rest
+of the session.
 
 When the session ends (Log off, or labwc exiting for any other reason, even
 if the shell crashed), labwc runs Daytona's labwc `shutdown` file, which

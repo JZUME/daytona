@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "gtktheme.h"
 #include "settingsmigration.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
@@ -47,6 +49,13 @@ private:
     }
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        // Step 2 moves GTK settings under XDG_CONFIG_HOME: never the real one.
+        QVERIFY(m_dir.isValid());
+        qputenv("XDG_CONFIG_HOME", m_dir.filePath(QStringLiteral("config")).toUtf8());
+    }
+
     void missingFile()
     {
         const QString file = path(QStringLiteral("missing.ini"));
@@ -100,6 +109,24 @@ private Q_SLOTS:
         writeFile(file, contents);
         QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
         QCOMPARE(value(file, QStringLiteral("Appearance/ColourScheme")), expected);
+    }
+
+    void step2MovesGtkSettings()
+    {
+        // Version 1, as 0.4 development builds wrote it, with the GTK
+        // settings Daytona 0.3 left in the user's own settings.ini.
+        const QString file = path(QStringLiteral("step2.ini"));
+        writeFile(file, "[General]\nSettingsVersion=1\n");
+        const QString user = Daytona::userGtkSettingsPath();
+        QVERIFY(QDir().mkpath(QFileInfo(user).absolutePath()));
+        writeFile(user, "[Settings]\ngtk-font-name=Sans 9\ngtk-icon-theme-name=Chicago95\n");
+        writeFile(user + QStringLiteral(".daytona-backup"), "[Settings]\ngtk-font-name=Sans 9\n");
+        QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
+        QCOMPARE(readFile(user), QByteArray("[Settings]\ngtk-font-name=Sans 9\n"));
+        QCOMPARE(readFile(Daytona::gtkSettingsPath()),
+            QByteArray("[Settings]\ngtk-icon-theme-name=Chicago95\n"));
+        QVERIFY(QFile::remove(user));
+        QVERIFY(QFile::remove(Daytona::gtkSettingsPath()));
     }
 
     void unreadableVersionIsVersion0()

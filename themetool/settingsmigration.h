@@ -14,7 +14,7 @@ namespace Daytona {
 // When a release changes where a setting lives or what it is called, it adds
 // a step to settingsmigration.cpp and raises this by one, instead of
 // checking for the old form wherever the setting is read.
-inline constexpr int CurrentSettingsVersion = 1;
+inline constexpr int CurrentSettingsVersion = 2;
 
 // The INI key, in QSettings' form (a key with no group is in [General]).
 inline constexpr char SettingsVersionKey[] = "SettingsVersion";

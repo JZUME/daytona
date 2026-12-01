@@ -22,6 +22,9 @@
 # created it (no size or scale is set), as the test is about what the shell
 # does with that configuration.
 #
+# DAYTONA_SMOKE_GTK names a directory copied to the user's GTK 3
+# configuration ($XDG_CONFIG_HOME/gtk-3.0) before the session starts.
+#
 # DAYTONA_SMOKE_OUTPUTS (default 1) is how many headless outputs the session
 # has (HEADLESS-1, HEADLESS-2...).
 #
@@ -66,10 +69,16 @@ echo "XDG_DESKTOP_DIR=\"$runtime/Desktop\"" >"$XDG_CONFIG_HOME/user-dirs.dirs"
 if [[ -n "${DAYTONA_SMOKE_CONFIG:-}" ]]; then
     cp "$DAYTONA_SMOKE_CONFIG" "$XDG_CONFIG_HOME/daytona/daytona.ini"
 fi
+if [[ -n "${DAYTONA_SMOKE_GTK:-}" ]]; then
+    mkdir -p "$XDG_CONFIG_HOME/gtk-3.0"
+    cp -r "$DAYTONA_SMOKE_GTK"/. "$XDG_CONFIG_HOME/gtk-3.0/"
+fi
 if [[ -n "${DAYTONA_SMOKE_AUTOSTART:-}" ]]; then
     cp -r "$DAYTONA_SMOKE_AUTOSTART/config/autostart" "$XDG_CONFIG_HOME/"
     export XDG_CONFIG_DIRS="$DAYTONA_SMOKE_AUTOSTART/xdg"
 fi
+# Daytona's own configuration directory first, as daytona-session puts it.
+export XDG_CONFIG_DIRS="$XDG_CONFIG_HOME/daytona/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export WLR_BACKENDS=headless
 export WLR_RENDERER=pixman
 export WLR_LIBINPUT_NO_DEVICES=1

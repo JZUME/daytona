@@ -261,10 +261,10 @@ int main(int argc, char *argv[])
     migrateSettings();
     Daytona::Settings settings(Daytona::Settings::defaultFilePath());
 
-    // GTK 3 applications use the cursor theme and size in their settings.ini
-    // once a theme is set there (the theme tool sets it with a colour
-    // scheme); otherwise they follow XCURSOR_THEME and XCURSOR_SIZE. Keep
-    // that file in step with the pointer scheme.
+    // GTK 3 applications use the cursor theme and size in Daytona's
+    // settings.ini (see gtkSettingsPath()) once a theme is set there (the theme tool sets it with a
+    // colour scheme); otherwise they follow XCURSOR_THEME and XCURSOR_SIZE. Keep that file in step
+    // with the pointer scheme.
     {
         QFile gtk(Daytona::gtkSettingsPath());
         if (gtk.open(QIODevice::ReadOnly) && gtk.size() < 1024 * 1024

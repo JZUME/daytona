@@ -41,3 +41,14 @@ setting is read:
 | Version | Step |
 | --- | --- |
 | 1 | `Appearance/ColourScheme`: "Windows Standard" becomes "Daytona Classic" |
+| 2 | GTK's icon, cursor and sound theme keys move from `~/.config/gtk-3.0/settings.ini` to Daytona's own `~/.config/daytona/xdg/gtk-3.0/settings.ini` (see below) |
+
+A step may also move settings Daytona keeps outside `daytona.ini`. Step 2 takes
+a key from the user's `settings.ini` only while it still holds what Daytona
+wrote: `gtk-icon-theme-name=Chicago95`, `gtk-cursor-theme-name=Daytona
+Cursors` (with its `gtk-cursor-theme-size`), and the sound theme keys, and
+never a value the user had before Daytona first changed the file (kept as
+`settings.ini.daytona-backup`). A `settings.ini` Daytona created, left with
+nothing else in it, is removed. GSettings' `org.gnome.desktop.sound`, which
+older versions also wrote, is left as it is: Daytona cannot tell its value from
+one chosen in GNOME.

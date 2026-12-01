@@ -2,6 +2,8 @@
 
 #include "settingsmigration.h"
 
+#include "gtktheme.h"
+
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
@@ -21,11 +23,23 @@ namespace {
             settings.setValue(key, QStringLiteral("Daytona Classic"));
     }
 
+    // Version 1 to 2 (0.4): Daytona wrote its GTK icon, cursor and sound
+    // settings to the user's own ~/.config/gtk-3.0/settings.ini, which every
+    // desktop reads. They now live in a directory only the Daytona session
+    // reads (sessionConfigDir()); move what is still Daytona's there.
+    void moveGtkSettings(QSettings &)
+    {
+        QString error;
+        if (!moveDaytonaGtkSettings(userGtkSettingsPath(), gtkSettingsPath(), &error))
+            qWarning("Cannot move Daytona's GTK settings: %s", qPrintable(error));
+    }
+
     // steps[n] takes a file from version n to n + 1. Add new steps at the end
     // and raise CurrentSettingsVersion with them; never change an old one.
     using Step = void (*)(QSettings &);
     constexpr std::array<Step, CurrentSettingsVersion> Steps = {
         renameWindowsStandard,
+        moveGtkSettings,
     };
 
     void setError(QString *error, const QString &text)

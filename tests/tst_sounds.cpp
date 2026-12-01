@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "eventsounds.h"
+#include "gtktheme.h"
 #include "settings.h"
 #include "soundsproperties.h"
 #include "soundtheme.h"
@@ -8,6 +9,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTemporaryDir>
@@ -280,9 +282,13 @@ private Q_SLOTS:
         dialog.apply();
         QCOMPARE(settings.eventSound(QStringLiteral("desktop-login")), QString());
         QCOMPARE(sounds.scheme(), (SoundScheme { QStringLiteral("retro"), true }));
-        const QString gtk
-            = qEnvironmentVariable("XDG_CONFIG_HOME") + QStringLiteral("/gtk-3.0/settings.ini");
+        // In Daytona's own settings.ini; the user's, which other desktops
+        // read, is left alone.
+        const QString gtk = qEnvironmentVariable("XDG_CONFIG_HOME")
+            + QStringLiteral("/daytona/xdg/gtk-3.0/settings.ini");
+        QCOMPARE(gtkSettingsPath(), gtk);
         QCOMPARE(readGtkSoundSettings(gtk).theme.value_or(QString()), QStringLiteral("retro"));
+        QVERIFY(!QFileInfo::exists(userGtkSettingsPath()));
 
         // No sounds turns event sounds off and leaves nothing to choose.
         themes->setCurrentIndex(3);
@@ -303,17 +309,25 @@ private Q_SLOTS:
 
     void loadScheme()
     {
-        // From GTK's settings.ini, with no gsettings to ask.
-        const QString gtk
-            = qEnvironmentVariable("XDG_CONFIG_HOME") + QStringLiteral("/gtk-3.0/settings.ini");
+        // From Daytona's settings.ini, with no gsettings to ask.
+        const QString gtk = gtkSettingsPath();
         QVERIFY(writeGtkSoundSettings(gtk, { QStringLiteral("plain"), true }));
         EventSounds sounds(nullptr);
         bool ready = false;
         sounds.loadScheme([&ready] { ready = true; });
         QVERIFY(ready);
         QCOMPARE(sounds.scheme(), (SoundScheme { QStringLiteral("plain"), true }));
-
         QFile::remove(gtk);
+
+        // Else from the user's own, which GTK reads too.
+        QVERIFY(writeGtkSoundSettings(userGtkSettingsPath(), { QStringLiteral("retro"), false }));
+        EventSounds user(nullptr);
+        ready = false;
+        user.loadScheme([&ready] { ready = true; });
+        QVERIFY(ready);
+        QCOMPARE(user.scheme(), (SoundScheme { QStringLiteral("retro"), false }));
+        QFile::remove(userGtkSettingsPath());
+
         EventSounds fresh(nullptr);
         ready = false;
         fresh.loadScheme([&ready] { ready = true; });

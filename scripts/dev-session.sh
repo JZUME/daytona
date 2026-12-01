@@ -44,6 +44,7 @@ export GTK_THEME=Daytona
 export QT_STYLE_OVERRIDE=daytona
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
+export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/daytona/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
 pids=()
 cleanup() {
@@ -144,6 +145,7 @@ export QT_STYLE_OVERRIDE=daytona
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
 export XCURSOR_PATH="${XCURSOR_PATH:-}"
+export XDG_CONFIG_DIRS="$XDG_CONFIG_DIRS"
 ENV
 
 cat <<MSG
