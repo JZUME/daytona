@@ -3,6 +3,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 
 class QSettings;
 
@@ -14,7 +15,7 @@ namespace Daytona {
 // When a release changes where a setting lives or what it is called, it adds
 // a step to settingsmigration.cpp and raises this by one, instead of
 // checking for the old form wherever the setting is read.
-inline constexpr int CurrentSettingsVersion = 2;
+inline constexpr int CurrentSettingsVersion = 3;
 
 // The INI key, in QSettings' form (a key with no group is in [General]).
 inline constexpr char SettingsVersionKey[] = "SettingsVersion";
@@ -47,5 +48,15 @@ SettingsMigration migrateSettingsFile(const QString &path, QString *error = null
 // in a file that has none, so a new file is never taken for version 0.
 // Only call it on a file migrateSettingsFile() has already seen.
 void stampSettingsVersion(QSettings &settings);
+
+// The Run dialog's history is state, not a setting (XDG Base Directory 0.8),
+// so it lives outside daytona.ini, in $XDG_STATE_HOME/daytona/run-history
+// (~/.local/state/daytona/run-history): one command per line, most recent
+// first.
+QString runHistoryPath();
+// The commands in a history file, in order; empty when there is none.
+QStringList readRunHistory(const QString &path);
+// Replaces the file (creating its directory), keeping one command per line.
+bool writeRunHistory(const QString &path, const QStringList &commands);
 
 } // namespace Daytona
