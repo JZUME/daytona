@@ -4,8 +4,10 @@
 
 #include "gtktheme.h"
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QSettings>
 #include <array>
 
@@ -34,12 +36,30 @@ namespace {
             qWarning("Cannot move Daytona's GTK settings: %s", qPrintable(error));
     }
 
+    // Version 2 to 3 (0.4): the Run dialog's history moves from [Run] History
+    // to its own file under XDG_STATE_HOME, so using Run no longer rewrites
+    // the settings file. A history file already there is kept.
+    void moveRunHistory(QSettings &settings)
+    {
+        const QString key = QStringLiteral("Run/History");
+        if (!settings.contains(key))
+            return;
+        const QStringList history = settings.value(key).toStringList();
+        const QString path = runHistoryPath();
+        if (!history.isEmpty() && !QFileInfo::exists(path) && !writeRunHistory(path, history)) {
+            qWarning("Cannot move the Run history to %s", qPrintable(path));
+            return;
+        }
+        settings.remove(key);
+    }
+
     // steps[n] takes a file from version n to n + 1. Add new steps at the end
     // and raise CurrentSettingsVersion with them; never change an old one.
     using Step = void (*)(QSettings &);
     constexpr std::array<Step, CurrentSettingsVersion> Steps = {
         renameWindowsStandard,
         moveGtkSettings,
+        moveRunHistory,
     };
 
     void setError(QString *error, const QString &text)
@@ -108,6 +128,37 @@ void stampSettingsVersion(QSettings &settings)
 {
     if (!settings.contains(QLatin1String(SettingsVersionKey)))
         settings.setValue(QLatin1String(SettingsVersionKey), CurrentSettingsVersion);
+}
+
+QString runHistoryPath()
+{
+    QString state = qEnvironmentVariable("XDG_STATE_HOME");
+    if (state.isEmpty())
+        state = QDir::homePath() + QStringLiteral("/.local/state");
+    return QDir(state).filePath(QStringLiteral("daytona/run-history"));
+}
+
+QStringList readRunHistory(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    return QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+}
+
+bool writeRunHistory(const QString &path, const QStringList &commands)
+{
+    if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+        return false;
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+        return false;
+    for (const QString &command : commands) {
+        // A line break would split one command in two.
+        if (!command.contains(QLatin1Char('\n')) && !command.trimmed().isEmpty())
+            file.write(command.toUtf8() + '\n');
+    }
+    return file.commit();
 }
 
 } // namespace Daytona

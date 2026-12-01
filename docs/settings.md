@@ -6,7 +6,7 @@ in:
 
 ```ini
 [General]
-SettingsVersion=1
+SettingsVersion=3
 ```
 
 A file without it is version 0: every file written by 0.3.0 and earlier.
@@ -42,6 +42,7 @@ setting is read:
 | --- | --- |
 | 1 | `Appearance/ColourScheme`: "Windows Standard" becomes "Daytona Classic" |
 | 2 | GTK's icon, cursor and sound theme keys move from `~/.config/gtk-3.0/settings.ini` to Daytona's own `~/.config/daytona/xdg/gtk-3.0/settings.ini` (see below) |
+| 3 | `[Run] History` moves out of `daytona.ini` to `$XDG_STATE_HOME/daytona/run-history` (`~/.local/state/daytona/run-history`, one command per line), unless that file already exists |
 
 A step may also move settings Daytona keeps outside `daytona.ini`. Step 2 takes
 a key from the user's `settings.ini` only while it still holds what Daytona
@@ -52,3 +53,10 @@ never a value the user had before Daytona first changed the file (kept as
 nothing else in it, is removed. GSettings' `org.gnome.desktop.sound`, which
 older versions also wrote, is left as it is: Daytona cannot tell its value from
 one chosen in GNOME.
+
+## State outside the settings file
+
+The Run dialog's command history is state, not a setting, so it is kept in
+`$XDG_STATE_HOME/daytona/run-history` (`~/.local/state/daytona/run-history`),
+one command per line, most recent first. Using Run never rewrites
+`daytona.ini`, and copying or versioning `~/.config` leaves the history out.

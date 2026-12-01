@@ -32,6 +32,16 @@ private:
     }
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        // The Run history lives under XDG_STATE_HOME: never the real one.
+        QVERIFY(m_dir.isValid());
+        qputenv("XDG_STATE_HOME", m_dir.filePath(QStringLiteral("state")).toUtf8());
+    }
+
+    // Each test starts with no Run history.
+    void init() { QFile::remove(Daytona::runHistoryPath()); }
+
     void defaults()
     {
         Settings s(path(QStringLiteral("defaults.ini")));
@@ -372,6 +382,17 @@ private Q_SLOTS:
         s.addToRunHistory(QStringLiteral(" a "));
         s.addToRunHistory(QStringLiteral("   "));
         QCOMPARE(s.runHistory(), (QStringList { QStringLiteral("a"), QStringLiteral("b") }));
+    }
+
+    void runHistoryIsNotInSettingsFile()
+    {
+        const QString file = path(QStringLiteral("history.ini"));
+        Settings s(file);
+        s.addToRunHistory(QStringLiteral("notepad"));
+        QVERIFY(!QFileInfo::exists(file));
+        QFile history(Daytona::runHistoryPath());
+        QVERIFY(history.open(QIODevice::ReadOnly));
+        QCOMPARE(history.readAll(), QByteArray("notepad\n"));
     }
 
     void runHistoryIsLimitedTo26()

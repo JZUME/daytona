@@ -2,6 +2,7 @@
 
 #include "rundialog.h"
 #include "settings.h"
+#include "settingsmigration.h"
 
 #include <QComboBox>
 #include <QDir>
@@ -22,6 +23,16 @@ private:
     QTemporaryDir m_dir;
 
 private Q_SLOTS:
+    void initTestCase()
+    {
+        // The Run history lives under XDG_STATE_HOME: never the real one.
+        QVERIFY(m_dir.isValid());
+        qputenv("XDG_STATE_HOME", m_dir.filePath(QStringLiteral("state")).toUtf8());
+    }
+
+    // Each test starts with no Run history.
+    void init() { QFile::remove(Daytona::runHistoryPath()); }
+
     void decisions()
     {
         QFile doc(m_dir.filePath(QStringLiteral("letter.txt")));

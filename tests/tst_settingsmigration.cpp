@@ -54,6 +54,8 @@ private Q_SLOTS:
         // Step 2 moves GTK settings under XDG_CONFIG_HOME: never the real one.
         QVERIFY(m_dir.isValid());
         qputenv("XDG_CONFIG_HOME", m_dir.filePath(QStringLiteral("config")).toUtf8());
+        // Step 3 moves the Run history under XDG_STATE_HOME.
+        qputenv("XDG_STATE_HOME", m_dir.filePath(QStringLiteral("state")).toUtf8());
     }
 
     void missingFile()
@@ -127,6 +129,23 @@ private Q_SLOTS:
             QByteArray("[Settings]\ngtk-icon-theme-name=Chicago95\n"));
         QVERIFY(QFile::remove(user));
         QVERIFY(QFile::remove(Daytona::gtkSettingsPath()));
+    }
+
+    void step3MovesRunHistory()
+    {
+        const QString file = path(QStringLiteral("step3.ini"));
+        writeFile(file, "[General]\nSettingsVersion=2\n[Run]\nHistory=notepad, \"a, b\"\n");
+        QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
+        QVERIFY(!QSettings(file, QSettings::IniFormat).contains(QStringLiteral("Run/History")));
+        const QString history = Daytona::runHistoryPath();
+        QCOMPARE(readFile(history), QByteArray("notepad\na, b\n"));
+
+        // A history file already there wins; the old key still goes.
+        writeFile(file, "[General]\nSettingsVersion=2\n[Run]\nHistory=old\n");
+        QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
+        QVERIFY(!QSettings(file, QSettings::IniFormat).contains(QStringLiteral("Run/History")));
+        QCOMPARE(readFile(history), QByteArray("notepad\na, b\n"));
+        QVERIFY(QFile::remove(history));
     }
 
     void unreadableVersionIsVersion0()

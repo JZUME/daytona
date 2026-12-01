@@ -28,7 +28,6 @@ namespace {
     const QString KeyShowClock = QStringLiteral("Taskbar/ShowClock");
     const QString KeySmallIcons = QStringLiteral("Taskbar/SmallStartMenuIcons");
     const QString KeyFind = QStringLiteral("Commands/Find");
-    const QString KeyRunHistory = QStringLiteral("Run/History");
     const QString KeyIconPositions = QStringLiteral("Desktop/IconPositions");
     const QString KeyAutoArrange = QStringLiteral("Desktop/AutoArrange");
     const QString KeyWallpaper = QStringLiteral("Appearance/Wallpaper");
@@ -268,7 +267,7 @@ void Settings::setFindCommand(const QString &command)
 QStringList Settings::runHistory() const
 {
     QStringList history;
-    const QStringList stored = m_settings.value(KeyRunHistory).toStringList();
+    const QStringList stored = readRunHistory(runHistoryPath());
     for (const QString &entry : stored) {
         const QString command = entry.trimmed();
         if (!command.isEmpty() && !history.contains(command))
@@ -289,7 +288,10 @@ void Settings::addToRunHistory(const QString &command)
     history.prepend(trimmed);
     while (history.size() > MaxRunHistory)
         history.removeLast();
-    write(KeyRunHistory, history);
+    // Not in daytona.ini: see runHistoryPath().
+    const QString path = runHistoryPath();
+    if (!writeRunHistory(path, history))
+        qCWarning(lcSettings) << "Could not save the Run history to" << path;
 }
 
 QHash<QString, QPoint> Settings::desktopIconPositions() const
