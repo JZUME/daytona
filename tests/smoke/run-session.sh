@@ -90,6 +90,8 @@ export QT_QPA_PLATFORM=wayland
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
 export XCURSOR_PATH="$prefix/share/icons:/usr/share/icons"
+# GTK 2's gtkrc files, as daytona-session lists them.
+export GTK2_RC_FILES="$prefix/share/daytona/gtk-2.0/gtkrc:$XDG_CONFIG_HOME/daytona/gtk-2.0/gtkrc:$prefix/share/themes/Chicago95/gtk-2.0/daytona.rc"
 export DAYTONA_SCREENSHOT_SIZE="${width}x${height}"
 if [[ "${DAYTONA_SMOKE_ACTIVATION:-}" == 1 ]]; then
     export LABWC_UPDATE_ACTIVATION_ENV=true

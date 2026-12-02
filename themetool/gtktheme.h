@@ -31,6 +31,25 @@ bool writeGtkTheme(
     const QString &dir, const SchemeColours &colours, const QString &chicagoCss, QString *error);
 bool removeGtkTheme(const QString &dir, QString *error);
 
+// GTK 2 applications in a Daytona session read three gtkrc files, which
+// daytona-session lists in GTK2_RC_FILES: Daytona's defaults (Chicago95's
+// own colours, icons and font), then the colours of the current scheme
+// written by daytona-themetool, then Chicago95's styles without its colours
+// (themes/Chicago95/gtk-2.0/daytona.rc, made when Chicago95 is staged). GTK 2
+// looks a colour up when it reads a style, so the colours must come first.
+
+// $XDG_CONFIG_HOME/daytona/gtk-2.0/gtkrc
+QString gtk2RcPath();
+
+// The scheme's colours as a gtkrc: the gtk-color-scheme Chicago95's GTK 2
+// theme reads.
+QByteArray gtk2Rc(const SchemeColours &colours);
+
+// Writes or removes the generated gtkrc at path. A file Daytona did not
+// generate is never replaced or removed.
+bool writeGtk2Rc(const QString &path, const SchemeColours &colours, QString *error);
+bool removeGtk2Rc(const QString &path, QString *error);
+
 // $XDG_CONFIG_HOME/daytona/xdg: a configuration directory only the Daytona
 // session reads. daytona-session puts it first in XDG_CONFIG_DIRS, so GTK
 // reads the settings.ini Daytona writes there in Daytona sessions only, and

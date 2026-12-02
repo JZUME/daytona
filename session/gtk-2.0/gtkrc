@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# GTK 2 settings for the Daytona session, the first of the gtkrc files
+# daytona-session lists in GTK2_RC_FILES (for that session only; GTK 2 apps
+# in other desktops never read it):
+#
+#   1. this file: Daytona Classic's colours (Chicago95's own), the icon
+#      theme and the font;
+#   2. $XDG_CONFIG_HOME/daytona/gtk-2.0/gtkrc, the current colour scheme's
+#      colours, which daytona-themetool writes for any scheme but Daytona
+#      Classic;
+#   3. Chicago95's GTK 2 styles without their colours
+#      (themes/Chicago95/gtk-2.0/daytona.rc).
+#
+# GTK 2 looks a colour up when it reads a style, so the colours come first,
+# and gtk-theme-name is not set: Chicago95's own gtkrc would set its colours
+# again after the scheme's. The cursors come from XCURSOR_THEME and
+# XCURSOR_SIZE, which daytona-session sets for the pointer scheme.
+
+gtk-color-scheme = "bg_color:#c0c0c0\nfg_color:#000000\nbase_color:#ffffff\ntext_color:#000000\nselected_bg_color:#000080\nselected_fg_color:#ffffff"
+gtk-icon-theme-name = "Chicago95"
+# As the shell's own font.
+gtk-font-name = "Sans 8"

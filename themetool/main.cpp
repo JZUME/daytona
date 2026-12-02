@@ -101,7 +101,7 @@ void applyWallpaper(const Daytona::ColourScheme &scheme)
     std::printf("Wallpaper: %s (%s)\n", qPrintable(target), qPrintable(scheme.wallpaperMode));
 }
 
-// GTK 3 applications: the Daytona GTK theme in the scheme's colours, and the
+// GTK 2 and 3 applications: the scheme's colours, and the
 // Chicago95 icon theme and Daytona's cursor theme in Daytona's own
 // settings.ini (read in Daytona sessions only).
 void applyGtk(const Daytona::ColourScheme &scheme, bool standard)
@@ -113,6 +113,12 @@ void applyGtk(const Daytona::ColourScheme &scheme, bool standard)
         : Daytona::writeGtkTheme(dir, scheme.colours, Daytona::findChicago95GtkCss(), &error);
     if (!ok)
         std::fprintf(stderr, "GTK colours not changed: %s\n", qPrintable(error));
+    // GTK 2 applications: the scheme's colours for Chicago95's GTK 2 theme,
+    // or Chicago95's own (Daytona's defaults) for Daytona Classic.
+    const QString gtk2Rc = Daytona::gtk2RcPath();
+    if (!(standard ? Daytona::removeGtk2Rc(gtk2Rc, &error)
+                   : Daytona::writeGtk2Rc(gtk2Rc, scheme.colours, &error)))
+        std::fprintf(stderr, "GTK 2 colours not changed: %s\n", qPrintable(error));
     const QString settings = Daytona::gtkSettingsPath();
     if (!Daytona::setGtkSettings(settings, QStringLiteral("Chicago95"),
             QString::fromLatin1(Daytona::CursorThemeName), &error))

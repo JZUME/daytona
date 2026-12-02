@@ -79,6 +79,10 @@ if [[ -x "$prefix/bin/daytona-shell" ]]; then
     fi
     echo "Using the Daytona install in $prefix"
 fi
+# GTK 2's gtkrc files, as daytona-session lists them, from the install used.
+share=/usr/share
+[[ -x "$prefix/bin/daytona-shell" ]] && share="$prefix/share"
+export GTK2_RC_FILES="$share/daytona/gtk-2.0/gtkrc:${XDG_CONFIG_HOME:-$HOME/.config}/daytona/gtk-2.0/gtkrc:$share/themes/Chicago95/gtk-2.0/daytona.rc"
 for dir in "$prefix/bin" "$repo/build/shell" "$repo/build-trixie/shell"; do
     if [[ -x "$dir/daytona-shell" ]]; then
         export PATH="$dir:$PATH"
@@ -146,6 +150,7 @@ export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
 export XCURSOR_PATH="${XCURSOR_PATH:-}"
 export XDG_CONFIG_DIRS="$XDG_CONFIG_DIRS"
+export GTK2_RC_FILES="$GTK2_RC_FILES"
 ENV
 
 cat <<MSG
