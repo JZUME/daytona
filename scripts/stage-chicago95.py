@@ -18,12 +18,6 @@ the build installs, leaving out:
   tray icons (BRANDED) go too. A kept name that was a link to a removed
   icon becomes a copy of it.
 
-It also writes gtk-2.0/daytona.rc next to Chicago95's GTK 2 gtkrc: the same
-styles without the colours (its gtk_color_scheme line). GTK 2 looks a
-colour up when it reads a style, so the Daytona session sets the colour
-scheme's colours first, in an earlier gtkrc, and then reads daytona.rc, which
-would otherwise put Chicago95's own colours back (see daytona-session).
-
 The submodule itself is never modified.
 
 Usage: scripts/stage-chicago95.py CHICAGO95_DIR OUT_DIR
@@ -163,19 +157,6 @@ def stage_theme(src, theme):
     shutil.rmtree(misc / "GTK2 start buttons")
     shutil.rmtree(misc / "Legacy GTK3 start buttons")
     (theme / "gnome-shell" / "assets" / "start.png").unlink()
-    write_daytona_gtk2_rc(theme / "gtk-2.0")
-
-
-def write_daytona_gtk2_rc(gtk2):
-    lines = (gtk2 / "gtkrc").read_text(encoding="utf-8").splitlines(keepends=True)
-    colours = re.compile(r"^\s*gtk[-_]color[-_]scheme\s*=")
-    kept = [line for line in lines if not colours.match(line)]
-    if len(lines) - len(kept) != 1:
-        sys.exit("Chicago95's gtk-2.0/gtkrc no longer sets its colours in one line; "
-                 "update write_daytona_gtk2_rc")
-    header = ("# Chicago95's GTK 2 theme without its colours, for the Daytona session,\n"
-              "# which sets them first (scripts/stage-chicago95.py).\n\n")
-    (gtk2 / "daytona.rc").write_text(header + "".join(kept), encoding="utf-8")
 
 
 def main():

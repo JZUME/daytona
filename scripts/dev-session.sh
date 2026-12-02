@@ -79,10 +79,10 @@ if [[ -x "$prefix/bin/daytona-shell" ]]; then
     fi
     echo "Using the Daytona install in $prefix"
 fi
-# GTK 2's gtkrc files, as daytona-session lists them, from the install used.
+# GTK 2's gtkrc, as daytona-session sets it, from the install used.
 share=/usr/share
 [[ -x "$prefix/bin/daytona-shell" ]] && share="$prefix/share"
-export GTK2_RC_FILES="$share/daytona/gtk-2.0/gtkrc:${XDG_CONFIG_HOME:-$HOME/.config}/daytona/gtk-2.0/gtkrc:$share/themes/Chicago95/gtk-2.0/daytona.rc"
+export GTK2_RC_FILES="$share/daytona/gtk-2.0/gtkrc"
 for dir in "$prefix/bin" "$repo/build/shell" "$repo/build-trixie/shell"; do
     if [[ -x "$dir/daytona-shell" ]]; then
         export PATH="$dir:$PATH"

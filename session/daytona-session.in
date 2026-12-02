@@ -15,12 +15,10 @@ export XDG_MENU_PREFIX="${XDG_MENU_PREFIX:-daytona-}"
 # colour scheme), and everything uses the Windows 95 cursors. Set here, for
 # this session only, so other desktops' settings are left alone.
 export GTK_THEME=Daytona
-# GTK 2 applications use Chicago95's GTK 2 theme in the current colour
-# scheme, with Chicago95's icons, read from Daytona's own gtkrc files (see
-# @DAYTONA_DATA_DIR@/daytona/gtk-2.0/gtkrc). GTK2_RC_FILES replaces the
-# files GTK 2 reads otherwise, ~/.gtkrc-2.0 among them, which belong to the
-# user's other desktops.
-export GTK2_RC_FILES="@DAYTONA_DATA_DIR@/daytona/gtk-2.0/gtkrc:${XDG_CONFIG_HOME:-$HOME/.config}/daytona/gtk-2.0/gtkrc:@DAYTONA_DATA_DIR@/themes/Chicago95/gtk-2.0/daytona.rc"
+# GTK 2 applications use Chicago95's GTK 2 theme and icons, from Daytona's
+# own gtkrc. GTK2_RC_FILES replaces the files GTK 2 reads otherwise,
+# ~/.gtkrc-2.0 among them, which belong to the user's other desktops.
+export GTK2_RC_FILES="@DAYTONA_DATA_DIR@/daytona/gtk-2.0/gtkrc"
 # GTK reads settings.ini from every configuration directory, the user's own
 # last (and winning). Daytona writes its icon, cursor and sound themes for
 # GTK to a directory of its own, first here, so they apply in this session

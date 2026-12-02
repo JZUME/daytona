@@ -71,15 +71,14 @@ applications do not follow Daytona's colour scheme.
 
 ## GTK 2
 
-GTK 2 applications run under Xwayland and use Chicago95's GTK 2 theme in the
-current colour scheme, with Chicago95 icons and Daytona's cursors.
-`daytona-session` sets `GTK2_RC_FILES` to Daytona's own gtkrc files for the
-session only (see `docs/colour-schemes.md`), so nothing is written to
-`~/.gtkrc-2.0` and GTK 2 applications in other desktops are unchanged. In
-turn, `~/.gtkrc-2.0` is not read in the Daytona session. Chicago95's GTK 2
-theme needs GTK 2's pixmap engine, `gtk2-engines-pixbuf`, which
-`daytona-chicago95` recommends. A colour scheme change applies to GTK 2
-applications when they next start.
+GTK 2 applications run under Xwayland and use Chicago95's GTK 2 theme as it
+ships, with Chicago95 icons and Daytona's cursors. They keep Chicago95's own
+colours (Daytona Classic's) whatever the colour scheme. `daytona-session`
+sets `GTK2_RC_FILES` to Daytona's own gtkrc (`share/daytona/gtk-2.0/gtkrc`)
+for the session only, so nothing is written to `~/.gtkrc-2.0` and GTK 2
+applications in other desktops are unchanged. In turn, `~/.gtkrc-2.0` is not
+read in the Daytona session. Chicago95's GTK 2 theme needs GTK 2's pixmap
+engine, `gtk2-engines-pixbuf`, which `daytona-chicago95` recommends.
 
 `GTK2_RC_FILES` is not added to the D-Bus and systemd activation
 environments (below): D-Bus can only set a variable empty when the session
