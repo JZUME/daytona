@@ -41,6 +41,7 @@ export WLR_LIBINPUT_NO_DEVICES=1
 export WLR_HEADLESS_OUTPUTS="${DAYTONA_OUTPUTS:-1}"
 # As daytona-session sets them (the standard pointer scheme).
 export QT_STYLE_OVERRIDE=daytona
+export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-qt6}"
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
 export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/daytona/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
@@ -144,6 +145,7 @@ export PATH="$PATH"
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export QT_PLUGIN_PATH="${QT_PLUGIN_PATH:-}"
 export QT_STYLE_OVERRIDE=daytona
+export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-qt6}"
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
 export XCURSOR_PATH="${XCURSOR_PATH:-}"

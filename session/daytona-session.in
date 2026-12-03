@@ -28,6 +28,12 @@ export XDG_CONFIG_DIRS="${XDG_CONFIG_HOME:-$HOME/.config}/daytona/xdg:${XDG_CONF
 # Qt 6 applications use the Daytona style (Qt 5 ones cannot load it; see
 # docs/third-party-apps.md).
 export QT_STYLE_OVERRIDE=daytona
+# LibreOffice picks its interface from the desktop name, and for any desktop
+# it does not know (Daytona included) prefers GTK 3, so with both its GTK 3
+# and Qt 6 interfaces installed it would open in GTK. Ask for Qt 6, which
+# takes the Daytona style. Without libreoffice-qt6 LibreOffice falls back to
+# its usual choice. A value the user set (gtk3, kf6) is kept.
+export SAL_USE_VCLPLUGIN="${SAL_USE_VCLPLUGIN:-qt6}"
 # Daytona's cursors (Chicago95's, at every size) in the pointer scheme chosen
 # in Mouse Properties: its size, which labwc and applications multiply by
 # the screen scale. Kept in step with PointerScheme in the shell.
