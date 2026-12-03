@@ -23,7 +23,7 @@
 
   <theme>
     <name>Daytona</name>
-    <icon>Chicago95</icon>
+    <icon>Daytona</icon>
     <titlebar>
       <!-- NT: window icon (system menu) on the left; Minimise, Maximise and
            Close on the right. -->

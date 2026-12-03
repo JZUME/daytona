@@ -2,20 +2,30 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Checks the staged Chicago95 tree (scripts/stage-chicago95.py): no Windows
 logo, no icons that replace an application's own, every icon Daytona's
-shell asks for still there, the GTK 2 theme and no GTK 3 or 4 theme, and no broken links.
+shell asks for still there, the GTK 2 theme and nothing else, all under
+Daytona's own names, and no broken links.
 
 Usage: tests/check_chicago95.py STAGE_DIR
 """
 
-import re
 import sys
 from pathlib import Path
 
 stage = Path(sys.argv[1])
-icons = stage / "icons" / "Chicago95"
-theme = stage / "themes" / "Chicago95"
+icons = stage / "icons" / "Daytona"
+theme = stage / "themes" / "Daytona"
 names = {p.stem for p in icons.rglob("*") if p.suffix in (".png", ".svg")}
 failures = []
+
+# Installed under Daytona's own name, never upstream's, so upstream
+# Chicago95 can be installed beside it.
+for kind in ("icons", "themes"):
+    if (stage / kind / "Chicago95").exists():
+        failures.append(f"something is staged under {kind}/Chicago95")
+index = (icons / "index.theme").read_text(encoding="utf-8")
+for line in ("Name=Daytona", "Inherits=hicolor"):
+    if line not in index.splitlines():
+        failures.append(f"the icon theme's index.theme lacks {line}")
 
 for name in ("start-here", "distributor-logo", "xfdesktop-menu", "xfce4-whiskermenu",
              "gnome-main-menu", "software-update-urgent",
@@ -49,10 +59,11 @@ for name in ("application-x-executable", "applications-other", "folder-documents
 if not (theme / "gtk-2.0" / "gtkrc").is_file():
     failures.append("the GTK 2 theme (gtk-2.0/gtkrc) is missing")
 
-# No GTK 3 or GTK 4 theme: those applications keep their own.
-gtk3 = sorted(p.name for p in theme.iterdir() if re.match(r"gtk-[34](\.|$)", p.name))
-if gtk3:
-    failures.append(f"GTK 3 or 4 themes are installed: {gtk3}")
+# GTK 2 only: GTK 3 and 4 applications keep their own theme, and the other
+# desktops' window manager and panel themes are not Daytona's.
+others = sorted(p.name for p in theme.iterdir() if p.name != "gtk-2.0")
+if others:
+    failures.append(f"themes other than GTK 2 are installed: {others}")
 
 broken = sorted(str(p.relative_to(stage)) for p in stage.rglob("*")
                 if p.is_symlink() and not p.exists())
@@ -63,4 +74,4 @@ for failure in failures:
     print("FAIL:", failure)
 if failures:
     sys.exit(1)
-print(f"Chicago95 stage OK: {len(names)} icon names")
+print(f"Daytona icon and GTK 2 stage OK: {len(names)} icon names")

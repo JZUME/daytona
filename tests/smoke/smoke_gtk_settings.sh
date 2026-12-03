@@ -3,7 +3,8 @@
 # Daytona's GTK settings apply in the Daytona session only (issue #47). The
 # session starts with a daytona.ini from before settings version 2 and the
 # user's ~/.config/gtk-3.0/settings.ini as Daytona 0.3 left it (see
-# gtk-settings/): Daytona's values move to its own settings.ini, the user's
+# gtk-settings/): Daytona's values move to its own settings.ini (the icon
+# theme renamed to Daytona, settings version 5), the user's
 # are kept, and applying a colour scheme then changes neither the user's file
 # nor GSettings.
 set -euo pipefail
@@ -28,7 +29,7 @@ if [[ -e "$user.daytona-backup" ]]; then
     echo "the backup of the user's own settings was kept although nothing differs" >&2
     exit 1
 fi
-for line in gtk-icon-theme-name=Chicago95 'gtk-cursor-theme-name=Daytona Cursors' \
+for line in gtk-icon-theme-name=Daytona 'gtk-cursor-theme-name=Daytona Cursors' \
     gtk-cursor-theme-size=32 gtk-sound-theme-name=retro gtk-enable-event-sounds=1; do
     if ! grep -qxF "$line" "$own"; then
         echo "Daytona's settings.ini lacks $line:" >&2
@@ -65,7 +66,7 @@ if [[ -e "$user.daytona-backup" ]]; then
     echo "applying a colour scheme backed up the user's settings.ini" >&2
     exit 1
 fi
-if ! grep -qxF gtk-icon-theme-name=Chicago95 "$own"; then
+if ! grep -qxF gtk-icon-theme-name=Daytona "$own"; then
     echo "applying a colour scheme did not write Daytona's settings.ini" >&2
     exit 1
 fi

@@ -11,7 +11,7 @@ usr/libexec/daytona/daytona-log
 usr/libexec/daytona/daytona-run-shell
 usr/lib/*/qt6/plugins/styles/libdaytonastyle.so
 usr/share/daytona
-usr/share/themes/Daytona
+usr/share/themes/Daytona/openbox-3
 usr/share/applications/daytona-mimeapps.list
 usr/share/desktop-directories
 usr/share/xdg-desktop-portal/daytona-portals.conf

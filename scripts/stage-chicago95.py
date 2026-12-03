@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Stage Chicago95's GTK theme and icon theme for installation.
+"""Stage Chicago95's GTK 2 theme and icon theme for installation.
 
-Copies Theme/Chicago95 and Icons/Chicago95 from the third_party/Chicago95
-submodule into OUT_DIR/themes/Chicago95 and OUT_DIR/icons/Chicago95, which
-the build installs, leaving out:
+Copies Theme/Chicago95/gtk-2.0 and Icons/Chicago95 from the
+third_party/Chicago95 submodule into OUT_DIR/themes/Daytona/gtk-2.0 and
+OUT_DIR/icons/Daytona, which the build installs. They go under Daytona's own
+name because they are no longer upstream's Chicago95: a theme's directory
+name is its identity, and upstream Chicago95 must be installable beside
+Daytona without a file conflict, with neither replacing the other. Left out:
 
-- The GTK 3 and GTK 4 themes. Daytona themes GTK 2 applications only; GTK 3
-  and later keep their own theme (Adwaita, or the user's choice), as
-  Chicago95 does not handle their header bars and client-side decorations
-  well.
-
+- Everything in the theme but GTK 2. GTK 3 and later keep their own theme
+  (Adwaita, or the user's choice), as Chicago95 does not handle their header
+  bars and client-side decorations well, and the window manager and panel
+  themes (xfwm4, Metacity, Cinnamon, GNOME Shell) are for other desktops.
 - Microsoft's Windows logo. Chicago95 draws the Windows flag on its menu and
   start-here icons, the Windows Update and .exe icons and the theme's start
   buttons. Daytona ships no Microsoft trademarks (AGENT.md).
@@ -152,22 +154,29 @@ def stage_icons(src, icons):
     return removed
 
 
-# Chicago95's GTK 3 theme and the versions it links to.
-GTK3_DIRS = re.compile(r"^gtk-[34](\.|$)")
-
-
 def stage_theme(src, theme):
-    shutil.copytree(src, theme, symlinks=True,
-                    ignore=lambda d, names: [n for n in names
-                                             if Path(d) == src and GTK3_DIRS.match(n)])
-    # The start-button images: the Windows logo, alone or with "Start", for
-    # panels that are not Daytona's.
-    misc = theme / "misc"
-    for path in misc.glob("windows*.png"):
-        path.unlink()
-    shutil.rmtree(misc / "GTK2 start buttons")
-    shutil.rmtree(misc / "Legacy GTK3 start buttons")
-    (theme / "gnome-shell" / "assets" / "start.png").unlink()
+    shutil.copytree(src / "gtk-2.0", theme / "gtk-2.0", symlinks=True)
+
+
+def rename_icon_theme(icons):
+    """Names the staged icon theme Daytona, falling back to hicolor."""
+    index = icons / "index.theme"
+    lines = index.read_text(encoding="utf-8").splitlines()
+    out = []
+    header = False
+    for line in lines:
+        key = line.split("=", 1)[0].strip()
+        if header and key in ("Name", "Comment", "Inherits"):
+            continue
+        out.append(line)
+        if line.strip() == "[Icon Theme]":
+            header = True
+            out += ["Name=Daytona",
+                    "Comment=Chicago95's system icons, as Daytona ships them",
+                    "Inherits=hicolor"]
+        elif line.startswith("["):
+            header = False
+    index.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 def main():
@@ -178,11 +187,13 @@ def main():
     if not (src / "Icons/Chicago95/index.theme").exists():
         sys.exit("The Chicago95 submodule is missing. Run: git submodule update --init")
 
-    icons = out / "icons" / "Chicago95"
-    theme = out / "themes" / "Chicago95"
-    for path in (icons, theme):
+    icons = out / "icons" / "Daytona"
+    theme = out / "themes" / "Daytona"
+    # Also what older versions of this script staged under upstream's name.
+    for path in (icons, theme, out / "icons" / "Chicago95", out / "themes" / "Chicago95"):
         shutil.rmtree(path, ignore_errors=True)
     removed = stage_icons(src / "Icons" / "Chicago95", icons)
+    rename_icon_theme(icons)
     stage_theme(src / "Theme" / "Chicago95", theme)
     print(f"Chicago95 staged in {out}: {removed} icon files left out")
 

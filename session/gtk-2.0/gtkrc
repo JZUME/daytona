@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # GTK 2 settings for the Daytona session: Chicago95's GTK 2 theme, as it
-# ships, with Chicago95's icons and the shell's font. daytona-session lists
+# ships, with Chicago95's icons and the shell's font. Both are installed
+# under Daytona's own name (see scripts/stage-chicago95.py). daytona-session lists
 # this file in GTK2_RC_FILES for that session only, so GTK 2 apps in other
 # desktops never read it. GTK 2 apps keep Chicago95's own colours whatever
 # the Daytona colour scheme. The cursors come from XCURSOR_THEME and
 # XCURSOR_SIZE, which daytona-session sets for the pointer scheme.
 
-gtk-theme-name = "Chicago95"
-gtk-icon-theme-name = "Chicago95"
+gtk-theme-name = "Daytona"
+gtk-icon-theme-name = "Daytona"
 # As the shell's own font.
 gtk-font-name = "Sans 8"

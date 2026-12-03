@@ -142,7 +142,9 @@ Description: Chicago95 GTK 2 theme, icons and cursors for Daytona
  .
  This package contains the Chicago95 GTK 2 theme and the Chicago95 icon
  theme, as pinned by Daytona (system icons only: without icons that replace
- an application's own icon and without the Windows logo), and the "Daytona
+ an application's own icon and without the Windows logo), installed under
+ Daytona's own name ("Daytona") so upstream Chicago95 can be installed
+ beside them, and the "Daytona
  Cursors" cursor theme: the
  Chicago95 Standard cursors redrawn for each pointer scheme (standard, large
  and extra large) and screen scale.

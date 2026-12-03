@@ -22,7 +22,7 @@
 
   <theme>
     <name>Daytona</name>
-    <icon>Chicago95</icon>
+    <icon>Daytona</icon>
     <titlebar>
       <!-- Windows 98's log on dialog had only Close (and Help). -->
       <layout>:close</layout>

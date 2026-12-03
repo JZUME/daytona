@@ -34,8 +34,8 @@ What applications get:
   while the application runs (see `docs/colour-schemes.md`).
 - **No animation:** menus, combo box lists, tooltips and tool boxes appear
   at once.
-- **Icons:** Chicago95 icons when the application has no icon theme of its own
-  (no platform theme set one).
+- **Icons:** Daytona's icon theme (Chicago95's system icons) when the
+  application has no icon theme of its own (no platform theme set one).
 
 `tests/style-preview` renders all of these controls:
 
@@ -50,7 +50,7 @@ Tested in the Debian 13 dev session with `QT_STYLE_OVERRIDE=daytona`:
 | Application | Result |
 | --- | --- |
 | FeatherPad 1.6 (text editor) | NT menus, tool bar, tabs, search bar and status bar. No problems found. |
-| PCManFM-Qt 2.1 (file manager) | NT menus, tool bar, side pane, scroll bars and status bar. File icons appear once the Chicago95 icon theme is used (set by the style when the app has none). |
+| PCManFM-Qt 2.1 (file manager) | NT menus, tool bar, side pane, scroll bars and status bar. File icons appear once the Daytona icon theme is used (set by the style when the app has none). |
 | qt6ct 0.10 (settings tool) | Dialog, tabs, group boxes, combo boxes and buttons in NT style. Its preview pane deliberately shows the style chosen in qt6ct itself (Fusion by default), not Daytona. |
 
 Known limits:
@@ -79,6 +79,14 @@ for the session only, so nothing is written to `~/.gtkrc-2.0` and GTK 2
 applications in other desktops are unchanged. In turn, `~/.gtkrc-2.0` is not
 read in the Daytona session. Chicago95's GTK 2 theme needs GTK 2's pixmap
 engine, `gtk2-engines-pixbuf`, which `daytona-chicago95` recommends.
+
+Daytona's copies of Chicago95's GTK 2 theme and icons are modified (no
+Windows logo, no icons that replace an application's own), so they are
+installed under Daytona's own name: `/usr/share/themes/Daytona/gtk-2.0` and
+the `Daytona` icon theme in `/usr/share/icons/Daytona`. Upstream Chicago95
+(a distribution package or its own installer) can be installed beside them
+without a file conflict, and choosing "Chicago95" in another desktop gets
+upstream's full theme, not Daytona's cut-down copy.
 
 `GTK2_RC_FILES` is not added to the D-Bus and systemd activation
 environments (below): D-Bus can only set a variable empty when the session

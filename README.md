@@ -147,7 +147,7 @@ The packages:
   backlight; Debian's installer adds the first user to it), and grim and wl-clipboard, for Print
   Screen.
 - `daytona-chicago95` holds the Chicago95 GTK 2 theme, icons and cursors, built from the pinned
-  submodule.
+  submodule and installed under the name Daytona, so upstream Chicago95 can be installed beside it.
 - `daytona-greeter` (optional, not installed with `daytona`) holds the log on screen for greetd;
   see below.
 

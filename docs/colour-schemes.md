@@ -48,7 +48,7 @@ still names it is changed to Daytona Classic once, by the settings migration
 - **GTK applications** do not take the colour scheme. GTK 2 applications use
   Chicago95's GTK 2 theme in its own colours, and GTK 3 and 4 applications
   keep their own theme (see [third-party-apps.md](third-party-apps.md)).
-- **GTK icons and cursors:** sets `gtk-icon-theme-name=Chicago95`,
+- **GTK icons and cursors:** sets `gtk-icon-theme-name=Daytona`,
   `gtk-cursor-theme-name=Daytona Cursors` and `gtk-cursor-theme-size` (the
   pointer scheme's size) in `$XDG_CONFIG_HOME/daytona/xdg/gtk-3.0/settings.ini`,
   keeping the rest of the file. daytona-session puts `$XDG_CONFIG_HOME/daytona/xdg`
