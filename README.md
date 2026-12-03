@@ -146,7 +146,7 @@ The packages:
   and brightnessctl, for the brightness keys (members of the `video` group can change the
   backlight; Debian's installer adds the first user to it), and grim and wl-clipboard, for Print
   Screen.
-- `daytona-chicago95` holds the Chicago95 GTK theme, icons and cursors, built from the pinned
+- `daytona-chicago95` holds the Chicago95 GTK 2 theme, icons and cursors, built from the pinned
   submodule.
 - `daytona-greeter` (optional, not installed with `daytona`) holds the log on screen for greetd;
   see below.

@@ -6,7 +6,7 @@ in:
 
 ```ini
 [General]
-SettingsVersion=3
+SettingsVersion=4
 ```
 
 A file without it is version 0: every file written by 0.3.0 and earlier.
@@ -43,6 +43,7 @@ setting is read:
 | 1 | `Appearance/ColourScheme`: "Windows Standard" becomes "Daytona Classic" |
 | 2 | GTK's icon, cursor and sound theme keys move from `~/.config/gtk-3.0/settings.ini` to Daytona's own `~/.config/daytona/xdg/gtk-3.0/settings.ini` (see below) |
 | 3 | `[Run] History` moves out of `daytona.ini` to `$XDG_STATE_HOME/daytona/run-history` (`~/.local/state/daytona/run-history`, one command per line), unless that file already exists |
+| 4 | The `Daytona` GTK 3 theme older versions generated in `$XDG_DATA_HOME/themes/Daytona/gtk-3.0` is removed, if it still has Daytona's `.daytona-generated` mark: GTK 3 and 4 applications keep their own theme now |
 
 A step may also move settings Daytona keeps outside `daytona.ini`. Step 2 takes
 a key from the user's `settings.ini` only while it still holds what Daytona

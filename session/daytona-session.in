@@ -11,10 +11,10 @@ export XDG_SESSION_DESKTOP=Daytona
 # other desktops use their own prefix). Kept if already set.
 export XDG_MENU_PREFIX="${XDG_MENU_PREFIX:-daytona-}"
 
-# GTK 3 applications use the Daytona GTK theme (Chicago95 in the current
-# colour scheme), and everything uses the Windows 95 cursors. Set here, for
-# this session only, so other desktops' settings are left alone.
-export GTK_THEME=Daytona
+# GTK 3 and 4 applications keep their own theme (Adwaita, or the user's
+# choice): Daytona's look is aimed at Qt, and Chicago95 does not handle
+# their header bars and client-side decorations well. They still get
+# Daytona's icons and cursors (below).
 # GTK 2 applications use Chicago95's GTK 2 theme and icons, from Daytona's
 # own gtkrc. GTK2_RC_FILES replaces the files GTK 2 reads otherwise,
 # ~/.gtkrc-2.0 among them, which belong to the user's other desktops.

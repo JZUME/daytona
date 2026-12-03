@@ -18,7 +18,7 @@ while true; do
     # The program exits without taking its name, so the activation fails.
     gdbus call --session --dest org.daytona.SmokeEnvironment --object-path / \
         --method org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1 || true
-    if [[ -f "$file" ]] && grep -qx 'GTK_THEME=Daytona' "$file"; then
+    if [[ -f "$file" ]] && grep -qx 'QT_STYLE_OVERRIDE=daytona' "$file"; then
         break
     fi
     if ((SECONDS >= end)); then
@@ -29,7 +29,7 @@ while true; do
     sleep 0.5
 done
 
-for expected in GTK_THEME=Daytona QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=Daytona \
+for expected in QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=Daytona \
     "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" "XDG_CONFIG_DIRS=$XDG_CONFIG_DIRS"; do
     if ! grep -qxF "$expected" "$file"; then
         echo "activation environment lacks $expected:" >&2
@@ -37,3 +37,10 @@ for expected in GTK_THEME=Daytona QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=
         exit 1
     fi
 done
+
+# GTK 3 and 4 applications keep their own theme: Daytona never sets one.
+if grep -q '^GTK_THEME=' "$file"; then
+    echo "activation environment sets GTK_THEME:" >&2
+    cat "$file" >&2
+    exit 1
+fi

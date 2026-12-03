@@ -53,6 +53,17 @@ namespace {
         settings.remove(key);
     }
 
+    // Version 3 to 4 (0.4): GTK 3 and later keep their own theme. Remove the
+    // "Daytona" GTK 3 theme older versions generated in the user's data
+    // directory for colour schemes other than Daytona Classic; nothing
+    // selects it any more. Only a directory it marked as generated goes.
+    void removeGtk3Theme(QSettings &)
+    {
+        QString error;
+        if (!removeGtkTheme(gtkUserThemeDir(), &error))
+            qWarning("Cannot remove the old Daytona GTK 3 theme: %s", qPrintable(error));
+    }
+
     // steps[n] takes a file from version n to n + 1. Add new steps at the end
     // and raise CurrentSettingsVersion with them; never change an old one.
     using Step = void (*)(QSettings &);
@@ -60,6 +71,7 @@ namespace {
         renameWindowsStandard,
         moveGtkSettings,
         moveRunHistory,
+        removeGtk3Theme,
     };
 
     void setError(QString *error, const QString &text)

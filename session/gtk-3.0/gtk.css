@@ -1,8 +1,0 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later
- *
- * The "Daytona" GTK 3 theme: Chicago95 in Daytona Classic colours. The
- * Daytona session sets GTK_THEME=Daytona. For other colour schemes,
- * daytona-themetool writes a user copy of this theme with Chicago95's
- * colours redefined. Chicago95 is installed next to it in themes/.
- */
-@import url("../../Chicago95/gtk-3.0/gtk.css");
