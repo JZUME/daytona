@@ -20,6 +20,8 @@ struct ColourScheme
     // Windows colour names ("ButtonFace", "ActiveTitle", ...) to colours.
     // Always contains every key in colourKeys().
     QMap<QString, QColor> colours;
+    // The item fonts a scheme saved by Daytona sets ([Daytona Fonts]).
+    SchemeFonts fonts;
     QString wallpaper; // absolute path inside the theme's directory, or empty
     // daytona.ini's WallpaperMode: "centre", "tile", "stretch", "fit" or "fill".
     QString wallpaperMode = QStringLiteral("centre");
@@ -50,11 +52,13 @@ std::optional<ColourScheme> readThemeFile(const QString &path);
 ColourScheme parseTheme(const QByteArray &data, const QString &name, const QString &themeDir);
 
 // A .theme file holding only a colour scheme: the [Control Panel\Colors]
-// section, every key in Windows order. readThemeFile() reads it back.
-QByteArray schemeThemeFile(const SchemeColours &colours);
+// section, every key in Windows order, and the item fonts it sets in a
+// [Daytona Fonts] section (Windows ignores it). readThemeFile() reads it
+// back.
+QByteArray schemeThemeFile(const SchemeColours &colours, const SchemeFonts &fonts = {});
 // Writes schemeThemeFile() to path atomically, creating its directory.
-bool writeSchemeThemeFile(
-    const QString &path, const SchemeColours &colours, QString *error = nullptr);
+bool writeSchemeThemeFile(const QString &path, const SchemeColours &colours,
+    const SchemeFonts &fonts = {}, QString *error = nullptr);
 
 // Where colour schemes saved in Display Properties (Save As...) are kept:
 // $XDG_DATA_HOME/daytona/schemes, one "<name>.theme" file each.

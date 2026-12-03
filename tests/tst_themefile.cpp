@@ -210,7 +210,8 @@ private Q_SLOTS:
         QVERIFY(all.contains(QStringLiteral("cursors")));
         QVERIFY(all.contains(QStringLiteral("Screen savers")));
         QVERIFY(all.contains(QStringLiteral("icons")));
-        QVERIFY(all.contains(QStringLiteral("Fonts")));
+        QVERIFY(all.contains(QStringLiteral("fonts")));
+        QVERIFY(s.fonts.isEmpty());
     }
 
     void encodings()
@@ -254,6 +255,38 @@ private Q_SLOTS:
         QVERIFY(read->wallpaper.isEmpty());
         // Missing keys are written as Daytona Classic.
         QVERIFY(schemeThemeFile({}).contains("ButtonFace=192 192 192\n"));
+        QVERIFY(!schemeThemeFile({}).contains("Fonts"));
+        QVERIFY(read->fonts.isEmpty());
+
+        // Item fonts go in [Daytona Fonts], which Windows ignores.
+        SchemeFonts fonts;
+        fonts.insert(QStringLiteral("CaptionFont"), { QStringLiteral("Serif"), 10, true, true });
+        fonts.insert(
+            QStringLiteral("MenuFont"), { QStringLiteral("DejaVu Sans"), 9, false, false });
+        QVERIFY(writeSchemeThemeFile(path, colours, fonts));
+        const std::optional<ColourScheme> withFonts = readThemeFile(path);
+        QVERIFY(withFonts);
+        QCOMPARE(withFonts->fonts, fonts);
+        QVERIFY(withFonts->warnings.isEmpty());
+        QVERIFY(schemeThemeFile(colours, fonts)
+                .contains("[Daytona Fonts]\nCaptionFont=Serif,10,bold,italic\n"
+                          "MenuFont=DejaVu Sans,9\n"));
+    }
+
+    void itemFonts()
+    {
+        QCOMPARE(ItemFont::parse(QStringLiteral("Sans,8")),
+            std::optional<ItemFont>({ QStringLiteral("Sans"), 8, false, false }));
+        QCOMPARE(ItemFont::parse(QStringLiteral(" Liberation Serif , 12 , italic,bold")),
+            std::optional<ItemFont>({ QStringLiteral("Liberation Serif"), 12, true, true }));
+        for (const char *bad : { "", "Sans", ",8", "Sans,x", "Sans,5", "Sans,37" })
+            QVERIFY2(!ItemFont::parse(QLatin1String(bad)), bad);
+        QCOMPARE(defaultItemFont(QStringLiteral("CaptionFont")).bold, true);
+        QCOMPARE(defaultItemFont(QStringLiteral("MenuFont")).bold, false);
+        // A bad font in a scheme file is reported and left out.
+        const ColourScheme s = parse("[Daytona Fonts]\nMenuFont=Sans,99\nIconFont=Sans,10\n");
+        QCOMPARE(s.fonts.keys(), QStringList { QStringLiteral("IconFont") });
+        QVERIFY(s.warnings.join(QLatin1Char(' ')).contains(QStringLiteral("MenuFont")));
     }
 
     void unreadableFile()

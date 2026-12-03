@@ -4,6 +4,7 @@
 
 #include <QBrush>
 #include <QColor>
+#include <QFont>
 #include <QMap>
 #include <QPalette>
 #include <QString>
@@ -36,12 +37,46 @@ bool titleBarHasGradient(const SchemeColours &colours, bool active);
 // The title bar fill for rect: that blend, or the solid title colour.
 QBrush titleBarBrush(const SchemeColours &colours, bool active, const QRect &rect);
 
+// A font NT's Appearance tab set for an item: Windows' CaptionFont (title
+// bars), MenuFont (menus), MessageFont (message boxes), StatusFont
+// (tooltips) and IconFont (desktop icons). Written "Family,size[,bold][,italic]".
+struct ItemFont
+{
+    QString family;
+    int pointSize = 8;
+    bool bold = false;
+    bool italic = false;
+
+    bool operator==(const ItemFont &o) const
+    {
+        return family == o.family && pointSize == o.pointSize && bold == o.bold
+            && italic == o.italic;
+    }
+    bool operator!=(const ItemFont &o) const { return !(*this == o); }
+
+    QString toString() const;
+    // Nothing for an empty family or a size outside 6 to 36 points.
+    static std::optional<ItemFont> parse(const QString &text);
+    QFont font() const;
+};
+
+// Font key to font. Only the fonts a scheme sets are present: the others
+// stay as each program has them (Daytona's 8 point sans, labwc's rc.xml).
+using SchemeFonts = QMap<QString, ItemFont>;
+
+// The font keys Daytona applies, in Windows' order.
+const QStringList &fontKeys();
+// What an item shows when its scheme sets no font: Daytona's 8 point sans,
+// bold for title bars, as NT 4.0 had MS Sans Serif.
+ItemFont defaultItemFont(const QString &key);
+
 // The active colour scheme, as written by daytona-themetool apply and read by
 // the shell and the daytona style plugin.
 struct ColourFile
 {
     QString name;
     SchemeColours colours; // every key; missing or invalid ones are Daytona Classic
+    SchemeFonts fonts; // only the fonts the scheme sets
 };
 
 // $XDG_CONFIG_HOME/daytona/colors.ini

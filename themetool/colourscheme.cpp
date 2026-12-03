@@ -292,9 +292,22 @@ ColourScheme parseTheme(const QByteArray &data, const QString &name, const QStri
         scheme.warnings << QStringLiteral("Desktop icons are not supported");
     if (sections.value(QStringLiteral("boot")).contains(QStringLiteral("scrnsave.exe")))
         scheme.warnings << QStringLiteral("Screen savers are not supported");
+    const auto fonts = sections.value(QStringLiteral("daytona fonts"));
+    for (const QString &key : fontKeys()) {
+        const QString value = fonts.value(key.toLower());
+        if (value.isEmpty())
+            continue;
+        if (std::optional<ItemFont> font = ItemFont::parse(value))
+            scheme.fonts.insert(key, *font);
+        else
+            scheme.warnings
+                << QStringLiteral("Font %1 is not valid (\"%2\")").arg(key, value.left(80));
+    }
+    // Windows keeps its fonts and sizes as binary LOGFONT and metric values,
+    // which Daytona does not read.
     const auto metrics = sections.value(QStringLiteral("control panel\\desktop\\windowmetrics"));
     if (!metrics.isEmpty())
-        scheme.warnings << QStringLiteral("Fonts and window metrics are not supported yet");
+        scheme.warnings << QStringLiteral("Windows fonts and window metrics are not supported");
     return scheme;
 }
 
@@ -308,7 +321,7 @@ std::optional<ColourScheme> readThemeFile(const QString &path)
     return parseTheme(file.readAll(), info.completeBaseName(), info.absolutePath());
 }
 
-QByteArray schemeThemeFile(const SchemeColours &colours)
+QByteArray schemeThemeFile(const SchemeColours &colours, const SchemeFonts &fonts)
 {
     QByteArray data = "; Daytona colour scheme\n[Control Panel\\Colors]\n";
     for (const QString &key : colourKeys()) {
@@ -318,14 +331,22 @@ QByteArray schemeThemeFile(const SchemeColours &colours)
         data += key.toLatin1() + '=' + QByteArray::number(colour.red()) + ' '
             + QByteArray::number(colour.green()) + ' ' + QByteArray::number(colour.blue()) + '\n';
     }
+    if (!fonts.isEmpty()) {
+        data += "\n[Daytona Fonts]\n";
+        for (const QString &key : fontKeys()) {
+            if (fonts.contains(key))
+                data += key.toLatin1() + '=' + fonts.value(key).toString().toUtf8() + '\n';
+        }
+    }
     return data;
 }
 
-bool writeSchemeThemeFile(const QString &path, const SchemeColours &colours, QString *error)
+bool writeSchemeThemeFile(
+    const QString &path, const SchemeColours &colours, const SchemeFonts &fonts, QString *error)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(schemeThemeFile(colours)) < 0
+    if (!file.open(QIODevice::WriteOnly) || file.write(schemeThemeFile(colours, fonts)) < 0
         || !file.commit()) {
         if (error)
             *error = file.errorString();

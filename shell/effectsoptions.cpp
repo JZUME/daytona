@@ -15,6 +15,22 @@ namespace {
     const QByteArray BlockStart = "  <!-- Display Properties, Effects: begin -->\n";
     const QByteArray BlockEnd = "  <!-- Display Properties, Effects: end -->\n";
     const QByteArray ConfigEnd = "</labwc_config>";
+    const QByteArray FontsStart = "  <!-- Display Properties, Appearance fonts: begin -->\n";
+    const QByteArray FontsEnd = "  <!-- Display Properties, Appearance fonts: end -->\n";
+
+    QByteArray xmlEscaped(const QString &text)
+    {
+        return text.toHtmlEscaped().toUtf8();
+    }
+
+    QByteArray fontXml(const char *place, const ItemFont &font)
+    {
+        return QByteArray("    <font place=\"") + place + "\">\n      <name>"
+            + xmlEscaped(font.family) + "</name>\n      <size>" + QByteArray::number(font.pointSize)
+            + "</size>\n      <slant>" + (font.italic ? "italic" : "normal")
+            + "</slant>\n      <weight>" + (font.bold ? "bold" : "normal")
+            + "</weight>\n    </font>\n";
+    }
 
     bool writeFile(const QString &path, const QByteArray &data, QString *error)
     {
@@ -54,6 +70,29 @@ QByteArray labwcRcXml(const QByteArray &rc, bool dragFullWindows)
     return result;
 }
 
+QByteArray labwcRcWithFonts(const QByteArray &rc, const SchemeFonts &fonts)
+{
+    QByteArray result = rc;
+    const qsizetype start = result.indexOf(FontsStart);
+    const qsizetype end = start < 0 ? -1 : result.indexOf(FontsEnd, start);
+    if (end >= 0)
+        result.remove(start, end + FontsEnd.size() - start);
+    QByteArray theme;
+    if (fonts.contains(QStringLiteral("CaptionFont"))) {
+        const ItemFont caption = fonts.value(QStringLiteral("CaptionFont"));
+        theme += fontXml("ActiveWindow", caption) + fontXml("InactiveWindow", caption);
+    }
+    if (fonts.contains(QStringLiteral("MenuFont"))) {
+        const ItemFont menu = fonts.value(QStringLiteral("MenuFont"));
+        theme += fontXml("MenuItem", menu) + fontXml("MenuHeader", menu);
+    }
+    const qsizetype close = result.lastIndexOf(ConfigEnd);
+    if (theme.isEmpty() || close < 0)
+        return result;
+    result.insert(close, FontsStart + "  <theme>\n" + theme + "  </theme>\n" + FontsEnd);
+    return result;
+}
+
 bool writeLabwcRc(
     const QString &dir, bool dragFullWindows, const InputOptions &input, QString *error)
 {
@@ -71,7 +110,10 @@ bool writeLabwcRc(
     }
     const QByteArray rc = current.readAll();
     current.close();
-    const QByteArray wanted = labwcRcWithInput(labwcRcXml(rc, dragFullWindows), input);
+    const std::optional<ColourFile> scheme = readColourFile(colourFilePath());
+    const QByteArray wanted
+        = labwcRcWithFonts(labwcRcWithInput(labwcRcXml(rc, dragFullWindows), input),
+            scheme ? scheme->fonts : SchemeFonts());
     if (wanted == rc)
         return true;
     return writeFile(path, wanted, error);

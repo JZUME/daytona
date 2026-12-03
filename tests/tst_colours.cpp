@@ -132,11 +132,18 @@ private Q_SLOTS:
         colours.insert(QStringLiteral("ActiveTitle"), QColor(128, 0, 0));
         const QString name = QStringLiteral("Brick \"red\", 1\\2; [x]");
         QString error;
-        QVERIFY2(writeColourFile(path, { name, colours }, &error), qPrintable(error));
+        QVERIFY2(writeColourFile(path, { name, colours, {} }, &error), qPrintable(error));
         const std::optional<ColourFile> read = readColourFile(path);
         QVERIFY(read);
         QCOMPARE(read->name, name);
         QCOMPARE(read->colours, colours);
+        QVERIFY(read->fonts.isEmpty());
+
+        // Item fonts, only those set.
+        SchemeFonts fonts;
+        fonts.insert(QStringLiteral("StatusFont"), { QStringLiteral("Serif"), 11, false, true });
+        QVERIFY(writeColourFile(path, { name, colours, fonts }));
+        QCOMPARE(readColourFile(path)->fonts, fonts);
     }
 
     void badFileValuesFallBack()
@@ -184,14 +191,14 @@ private Q_SLOTS:
         SchemeColours colours = standardColours();
         colours.insert(QStringLiteral("Hilight"), QColor(128, 0, 128));
         colours.insert(QStringLiteral("Background"), QColor(1, 2, 3));
-        QVERIFY(writeColourFile(path, { QStringLiteral("One"), colours }));
+        QVERIFY(writeColourFile(path, { QStringLiteral("One"), colours, {} }));
         QVERIFY(changed.wait(3000));
         QCOMPARE(QApplication::palette().color(QPalette::Highlight), QColor(128, 0, 128));
         QCOMPARE(Style::schemeColour(QStringLiteral("Background")), QColor(1, 2, 3));
 
         // Menus are drawn in Menu, which has no palette role.
         colours.insert(QStringLiteral("Menu"), QColor(10, 20, 30));
-        QVERIFY(writeColourFile(path, { QStringLiteral("One"), colours }));
+        QVERIFY(writeColourFile(path, { QStringLiteral("One"), colours, {} }));
         QVERIFY(changed.wait(3000));
         QMenu menu;
         menu.addAction(QStringLiteral("x"));
@@ -200,14 +207,26 @@ private Q_SLOTS:
 
         // Replaced again (a rename, so the old watch is gone).
         colours.insert(QStringLiteral("Hilight"), QColor(0, 128, 0));
-        QVERIFY(writeColourFile(path, { QStringLiteral("Two"), colours }));
+        QVERIFY(writeColourFile(path, { QStringLiteral("Two"), colours, {} }));
         QVERIFY(changed.wait(3000));
         QCOMPARE(QApplication::palette().color(QPalette::Highlight), QColor(0, 128, 0));
+
+        // Item fonts reach the widgets that show them.
+        const QFont before = QApplication::font("QMenu");
+        SchemeFonts fonts;
+        fonts.insert(QStringLiteral("MenuFont"), { QStringLiteral("Serif"), 14, true, false });
+        QVERIFY(writeColourFile(path, { QStringLiteral("Two"), colours, fonts }));
+        QVERIFY(changed.wait(3000) || QApplication::font("QMenu").pointSize() == 14);
+        QTRY_COMPARE(QApplication::font("QMenu").pointSize(), 14);
+        QVERIFY(QApplication::font("QMenu").bold());
+        QCOMPARE(QApplication::font("QMenuBar").pointSize(), 14);
+        QVERIFY(QApplication::font("QMessageBox").pointSize() != 14);
 
         // Removed: back to Daytona Classic.
         QVERIFY(QFile::remove(path));
         QVERIFY(changed.wait(3000));
         QCOMPARE(QApplication::palette().color(QPalette::Highlight), QColor(0, 0, 128));
+        QCOMPARE(QApplication::font("QMenu").pointSize(), before.pointSize());
     }
 };
 

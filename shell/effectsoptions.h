@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "colours.h"
 #include "inputoptions.h"
 
 #include <QByteArray>
@@ -20,9 +21,16 @@ namespace Daytona {
 // what rc held.
 QByteArray labwcRcXml(const QByteArray &rc, bool dragFullWindows);
 
+// The Appearance tab's title bar and menu fonts (CaptionFont and MenuFont)
+// as a marked <theme> block at the end of rc.xml, after the shipped fonts so
+// that it wins. Fonts the scheme does not set keep the shipped ones; with
+// none, any block added before is taken out.
+QByteArray labwcRcWithFonts(const QByteArray &rc, const SchemeFonts &fonts);
+
 // Rewrites rc.xml in labwc's configuration directory (daytona-session's,
-// labwcConfigDir()) for dragFullWindows and the mouse and keyboard options
-// (labwcRcWithInput). The session links the installed rc.xml there; the
+// labwcConfigDir()) for dragFullWindows, the mouse and keyboard options
+// (labwcRcWithInput) and the colour scheme's fonts (from colors.ini,
+// labwcRcWithFonts). The session links the installed rc.xml there; the
 // link is replaced by a file. labwc reads it when it starts or is
 // reconfigured.
 bool writeLabwcRc(

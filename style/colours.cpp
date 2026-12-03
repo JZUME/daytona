@@ -59,6 +59,7 @@ namespace {
 
     const QString SchemeGroup = QStringLiteral("Scheme");
     const QString ColoursGroup = QStringLiteral("Colors");
+    const QString FontsGroup = QStringLiteral("Fonts");
 
 } // namespace
 
@@ -180,6 +181,60 @@ QBrush titleBarBrush(const SchemeColours &colours, bool active, const QRect &rec
     return gradient;
 }
 
+QString ItemFont::toString() const
+{
+    QString text = family + QLatin1Char(',') + QString::number(pointSize);
+    if (bold)
+        text += QStringLiteral(",bold");
+    if (italic)
+        text += QStringLiteral(",italic");
+    return text;
+}
+
+std::optional<ItemFont> ItemFont::parse(const QString &text)
+{
+    const QStringList parts = text.split(QLatin1Char(','));
+    if (parts.size() < 2)
+        return std::nullopt;
+    ItemFont font;
+    font.family = parts.at(0).trimmed().left(128);
+    bool ok = false;
+    font.pointSize = parts.at(1).trimmed().toInt(&ok);
+    if (font.family.isEmpty() || !ok || font.pointSize < 6 || font.pointSize > 36)
+        return std::nullopt;
+    for (const QString &flag : parts.mid(2)) {
+        const QString f = flag.trimmed().toLower();
+        if (f == QLatin1String("bold"))
+            font.bold = true;
+        else if (f == QLatin1String("italic"))
+            font.italic = true;
+    }
+    return font;
+}
+
+QFont ItemFont::font() const
+{
+    QFont font(family, pointSize);
+    font.setBold(bold);
+    font.setItalic(italic);
+    return font;
+}
+
+const QStringList &fontKeys()
+{
+    static const QStringList keys { QStringLiteral("CaptionFont"), QStringLiteral("MenuFont"),
+        QStringLiteral("MessageFont"), QStringLiteral("StatusFont"), QStringLiteral("IconFont") };
+    return keys;
+}
+
+ItemFont defaultItemFont(const QString &key)
+{
+    ItemFont font;
+    font.family = QStringLiteral("Sans");
+    font.bold = key == QLatin1String("CaptionFont");
+    return font;
+}
+
 QString colourFilePath()
 {
     QString base = qEnvironmentVariable("XDG_CONFIG_HOME");
@@ -211,6 +266,14 @@ std::optional<ColourFile> readColourFile(const QString &path)
         if (std::optional<QColor> colour = parseRgb(value.toString()))
             result.colours.insert(key, *colour);
     }
+    ini.endGroup();
+    ini.beginGroup(FontsGroup);
+    for (const QString &key : fontKeys()) {
+        // Unquoted, QSettings splits the value at its commas.
+        const QString text = ini.value(key).toStringList().join(QLatin1Char(','));
+        if (std::optional<ItemFont> font = ItemFont::parse(text))
+            result.fonts.insert(key, *font);
+    }
     return result;
 }
 
@@ -235,6 +298,16 @@ bool writeColourFile(const QString &path, const ColourFile &file, QString *error
             colour = standardColours().value(key);
         text += key.toLatin1() + '=' + QByteArray::number(colour.red()) + ' '
             + QByteArray::number(colour.green()) + ' ' + QByteArray::number(colour.blue()) + '\n';
+    }
+    if (!file.fonts.isEmpty()) {
+        text += "\n[Fonts]\n";
+        for (const QString &key : fontKeys()) {
+            if (!file.fonts.contains(key))
+                continue;
+            QString value = file.fonts.value(key).toString();
+            value.remove(QLatin1Char('"')).remove(QLatin1Char('\\')).remove(QLatin1Char('\n'));
+            text += key.toLatin1() + "=\"" + value.toUtf8() + "\"\n";
+        }
     }
 
     QSaveFile out(path);

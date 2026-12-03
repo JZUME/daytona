@@ -12,6 +12,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
+#include <QFontComboBox>
 #include <QImage>
 #include <QLabel>
 #include <QListWidget>
@@ -24,6 +25,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 
 using namespace Daytona;
 
@@ -213,16 +215,17 @@ private Q_SLOTS:
         QTemporaryDir dir;
         Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
         DisplayPropertiesDialog dialog(&settings);
-        // Only items whose colours Daytona applies, in NT's order.
+        // Only items whose colours or fonts Daytona applies, in NT's order.
         QStringList names;
         for (int i = 0; i < dialog.itemBox()->count(); ++i)
             names << dialog.itemBox()->itemText(i);
         QCOMPARE(names,
             QStringList({ QStringLiteral("3D Objects"), QStringLiteral("Active Title Bar"),
                 QStringLiteral("Active Window Border"), QStringLiteral("Desktop"),
-                QStringLiteral("Inactive Title Bar"), QStringLiteral("Inactive Window Border"),
-                QStringLiteral("Menu"), QStringLiteral("Selected Items"), QStringLiteral("ToolTip"),
-                QStringLiteral("Window") }));
+                QStringLiteral("Icon"), QStringLiteral("Inactive Title Bar"),
+                QStringLiteral("Inactive Window Border"), QStringLiteral("Menu"),
+                QStringLiteral("Message Box"), QStringLiteral("Selected Items"),
+                QStringLiteral("ToolTip"), QStringLiteral("Window") }));
 
         // The Desktop has one colour; the rest is greyed out.
         dialog.selectItem(AppearanceItem::Desktop);
@@ -260,6 +263,58 @@ private Q_SLOTS:
         QCOMPARE(dialog.candidateColours(), standardColours());
     }
 
+    void itemFonts()
+    {
+        QTemporaryDir dir;
+        Settings settings(dir.filePath(QStringLiteral("daytona.ini")));
+        DisplayPropertiesDialog dialog(&settings);
+        // Items without text have no font.
+        dialog.selectItem(AppearanceItem::Desktop);
+        QVERIFY(!dialog.fontBox()->isEnabled());
+        QVERIFY(!dialog.boldButton()->isEnabled());
+
+        // Title bars: bold 8 point sans until changed.
+        dialog.selectItem(AppearanceItem::ActiveTitleBar);
+        QVERIFY(dialog.fontBox()->isEnabled());
+        QCOMPARE(dialog.fontSizeItemBox()->currentText(), QStringLiteral("8"));
+        QVERIFY(dialog.boldButton()->isChecked());
+        QVERIFY(!dialog.italicButton()->isChecked());
+        QVERIFY(dialog.candidateFonts().isEmpty());
+
+        dialog.italicButton()->setChecked(true);
+        dialog.fontSizeItemBox()->setEditText(QStringLiteral("10"));
+        const ItemFont caption = dialog.candidateFonts().value(QStringLiteral("CaptionFont"));
+        QVERIFY(caption.italic && caption.bold);
+        QCOMPARE(caption.pointSize, 10);
+        QCOMPARE(dialog.schemeBox()->currentIndex(), -1);
+        QVERIFY(dialog.applyButton()->isEnabled());
+        // The inactive title bar shares it, as on NT.
+        dialog.selectItem(AppearanceItem::InactiveTitleBar);
+        QVERIFY(dialog.italicButton()->isChecked());
+        QCOMPARE(dialog.fontSizeItemBox()->currentText(), QStringLiteral("10"));
+
+        // Font-only items.
+        dialog.selectItem(AppearanceItem::MessageBox);
+        QVERIFY(dialog.fontBox()->isEnabled());
+        QVERIFY(!dialog.colourButton()->isEnabled());
+        QVERIFY(!dialog.boldButton()->isChecked());
+        dialog.boldButton()->setChecked(true);
+        QVERIFY(dialog.candidateFonts().value(QStringLiteral("MessageFont")).bold);
+        // Back to the default: no font of its own.
+        dialog.boldButton()->setChecked(false);
+        QVERIFY(!dialog.candidateFonts().contains(QStringLiteral("MessageFont")));
+
+        // Saved with the scheme, and read back when it is chosen.
+        dialog.setSchemeNamePrompt([] { return QStringLiteral("Fonts"); });
+        dialog.saveSchemeButton()->click();
+        QCOMPARE(dialog.schemeBox()->currentText(), QStringLiteral("Fonts"));
+        dialog.schemeBox()->setCurrentText(QStringLiteral("Daytona Classic"));
+        QVERIFY(dialog.candidateFonts().isEmpty());
+        dialog.schemeBox()->setCurrentText(QStringLiteral("Fonts"));
+        QCOMPARE(dialog.candidateFonts().value(QStringLiteral("CaptionFont")), caption);
+        QFile::remove(dialog.schemeBox()->currentData().toString());
+    }
+
     void threeDObjectsShades()
     {
         // NT's grey gives NT's highlight and shadow.
@@ -292,7 +347,8 @@ private Q_SLOTS:
             << QPoint(21, 100) << int(AppearanceItem::ActiveWindowBorder);
         QTest::newRow("menu") << QPoint(30, 60) << int(AppearanceItem::Menu);
         QTest::newRow("window") << QPoint(40, 100) << int(AppearanceItem::Window);
-        QTest::newRow("message box") << QPoint(140, 135) << int(AppearanceItem::ThreeDObjects);
+        QTest::newRow("message box") << QPoint(140, 150) << int(AppearanceItem::ThreeDObjects);
+        QTest::newRow("message text") << QPoint(160, 124) << int(AppearanceItem::MessageBox);
     }
 
     void previewClickSelectsItem()
@@ -405,6 +461,22 @@ private Q_SLOTS:
         QCOMPARE(labwcRcXml(outline, true), rc);
         // Not a labwc configuration: left alone.
         QCOMPARE(labwcRcXml("junk", false), QByteArray("junk"));
+
+        // The scheme's title bar and menu fonts, after the shipped ones.
+        SchemeFonts fonts;
+        QCOMPARE(labwcRcWithFonts(rc, fonts), rc);
+        fonts.insert(QStringLiteral("CaptionFont"), { QStringLiteral("A&B"), 10, true, true });
+        fonts.insert(QStringLiteral("IconFont"), { QStringLiteral("Serif"), 9, false, false });
+        const QByteArray withFonts = labwcRcWithFonts(rc, fonts);
+        QVERIFY(withFonts.contains("<font place=\"ActiveWindow\">\n      <name>A&amp;B</name>\n"
+                                   "      <size>10</size>\n      <slant>italic</slant>\n"
+                                   "      <weight>bold</weight>"));
+        QVERIFY(withFonts.contains("<font place=\"InactiveWindow\">"));
+        QVERIFY(!withFonts.contains("MenuItem"));
+        QVERIFY(withFonts.endsWith("</theme>\n  <!-- Display Properties, Appearance fonts: end "
+                                   "-->\n</labwc_config>\n"));
+        QCOMPARE(labwcRcWithFonts(withFonts, fonts), withFonts);
+        QCOMPARE(labwcRcWithFonts(withFonts, {}), rc);
     }
 
     void plusTab()

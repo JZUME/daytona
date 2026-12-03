@@ -22,6 +22,7 @@
 namespace Daytona {
 
 SchemeColours Style::s_colours = standardColours();
+SchemeFonts Style::s_fonts;
 
 Style::Style()
     : QProxyStyle(QStyleFactory::create(QStringLiteral("windows")))
@@ -85,12 +86,42 @@ void Style::watchColourFile()
         m_watcher->addPath(dir);
 }
 
+namespace {
+
+    // The Appearance tab's item fonts, for the widgets that show them.
+    // Title bar fonts are labwc's (rc.xml); desktop icons are the shell's.
+    void applySchemeFonts(const SchemeFonts &fonts, const SchemeFonts &before)
+    {
+        static const std::pair<const char *, const char *> Classes[] = {
+            { "MenuFont", "QMenu" },
+            { "MenuFont", "QMenuBar" },
+            { "MessageFont", "QMessageBox" },
+            { "StatusFont", "QTipLabel" }, // tooltips
+            { "IconFont", "Daytona::DesktopIconView" },
+        };
+        for (const auto &[key, className] : Classes) {
+            const QString k = QLatin1String(key);
+            if (fonts.value(k) == before.value(k) && fonts.contains(k) == before.contains(k))
+                continue;
+            // A font no longer set goes back to the application's own.
+            QApplication::setFont(
+                fonts.contains(k) ? fonts.value(k).font() : QApplication::font(), className);
+        }
+    }
+
+} // namespace
+
 void Style::loadColourFile()
 {
     if (m_colourFile.isEmpty())
         return;
     const std::optional<ColourFile> file = readColourFile(m_colourFile);
     const SchemeColours colours = file ? file->colours : standardColours();
+    const SchemeFonts fonts = file ? file->fonts : SchemeFonts();
+    if (fonts != s_fonts) {
+        applySchemeFonts(fonts, s_fonts);
+        s_fonts = fonts;
+    }
     if (m_watcher)
         watchColourFile();
     if (colours == s_colours && m_applied)
