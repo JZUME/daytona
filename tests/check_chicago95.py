@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Checks the staged Chicago95 tree (scripts/stage-chicago95.py): no Windows
 logo, no icons that replace an application's own, every icon Daytona's
-shell asks for still there, the GTK 2 theme, and no broken links.
+shell asks for still there, the GTK 2 theme and no GTK 3 or 4 theme, and no broken links.
 
 Usage: tests/check_chicago95.py STAGE_DIR
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -47,6 +48,11 @@ for name in ("application-x-executable", "applications-other", "folder-documents
 # The GTK 2 theme, which the Daytona session uses (session/gtk-2.0/gtkrc).
 if not (theme / "gtk-2.0" / "gtkrc").is_file():
     failures.append("the GTK 2 theme (gtk-2.0/gtkrc) is missing")
+
+# No GTK 3 or GTK 4 theme: those applications keep their own.
+gtk3 = sorted(p.name for p in theme.iterdir() if re.match(r"gtk-[34](\.|$)", p.name))
+if gtk3:
+    failures.append(f"GTK 3 or 4 themes are installed: {gtk3}")
 
 broken = sorted(str(p.relative_to(stage)) for p in stage.rglob("*")
                 if p.is_symlink() and not p.exists())

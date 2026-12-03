@@ -101,18 +101,12 @@ void applyWallpaper(const Daytona::ColourScheme &scheme)
     std::printf("Wallpaper: %s (%s)\n", qPrintable(target), qPrintable(scheme.wallpaperMode));
 }
 
-// GTK 3 applications: the Daytona GTK theme in the scheme's colours, and the
-// Chicago95 icon theme and Daytona's cursor theme in Daytona's own
-// settings.ini (read in Daytona sessions only).
-void applyGtk(const Daytona::ColourScheme &scheme, bool standard)
+// GTK applications: the Chicago95 icon theme and Daytona's cursor theme in
+// Daytona's own settings.ini (read in Daytona sessions only). GTK 3 and 4
+// keep their own widget theme, so the colour scheme does not reach them.
+void applyGtk()
 {
     QString error;
-    const QString dir = Daytona::gtkUserThemeDir();
-    const bool ok = standard
-        ? Daytona::removeGtkTheme(dir, &error)
-        : Daytona::writeGtkTheme(dir, scheme.colours, Daytona::findChicago95GtkCss(), &error);
-    if (!ok)
-        std::fprintf(stderr, "GTK colours not changed: %s\n", qPrintable(error));
     const QString settings = Daytona::gtkSettingsPath();
     if (!Daytona::setGtkSettings(settings, QStringLiteral("Chicago95"),
             QString::fromLatin1(Daytona::CursorThemeName), &error))
@@ -147,7 +141,7 @@ int apply(const Daytona::ColourScheme &scheme)
         std::fprintf(stderr, "Window frames not changed: %s\n", qPrintable(error));
     else if (!Daytona::reconfigureLabwc())
         std::printf("labwc is not running here; window frames change when it next starts\n");
-    applyGtk(scheme, standard);
+    applyGtk();
     applyWallpaper(scheme);
     std::printf("Applied colour scheme '%s' to %s\n", qPrintable(scheme.name), qPrintable(path));
     // What the theme had that Daytona does not apply.

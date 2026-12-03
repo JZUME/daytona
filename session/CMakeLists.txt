@@ -8,10 +8,6 @@ install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/daytona-session
 install(FILES daytona.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
 
-# The Daytona GTK 3 theme, which applies Chicago95 (see gtk-3.0/gtk.css).
-install(FILES gtk-3.0/gtk.css
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/themes/Daytona/gtk-3.0)
-
 # GTK 2 applications' settings and colours (see gtk-2.0/gtkrc).
 install(FILES gtk-2.0/gtkrc
     DESTINATION ${CMAKE_INSTALL_DATADIR}/daytona/gtk-2.0)

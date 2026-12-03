@@ -8,10 +8,12 @@ daytona-session \- start a Daytona desktop session
 .B daytona-session
 starts labwc with Daytona's configuration (NT key bindings, window menu and
 theme), which starts \fBdaytona-shell\fR(1). Login managers run it for the
-"Daytona" session. It sets, for the session only, \fBGTK_THEME=Daytona\fR,
+"Daytona" session. It sets, for the session only,
 \fBXCURSOR_THEME\fR and \fBXCURSOR_SIZE\fR to Daytona's cursors in the pointer
 scheme chosen in Mouse Properties, and \fBQT_STYLE_OVERRIDE=daytona\fR,
-so GTK 3 and Qt 6 applications take the NT look.
+so Qt 6 applications take the NT look.
+GTK 3 and GTK 4 applications keep their own theme (normally Adwaita), with
+Daytona's icons and cursors; it does not set \fBGTK_THEME\fR.
 It also puts \fI~/.config/daytona/xdg\fR first in \fBXDG_CONFIG_DIRS\fR:
 Daytona keeps GTK's icon, cursor and sound theme settings there, so other
 desktops are not affected by them.

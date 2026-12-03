@@ -10,8 +10,8 @@
 #
 # If the build has been installed into build/prefix (cmake --install build
 # --prefix build/prefix, as the VS Code "Daytona: Run desktop" task does),
-# the session uses that install: the shell and tools, the Daytona labwc and
-# GTK themes, Chicago95's icons and cursors, and the daytona Qt style plugin.
+# the session uses that install: the shell and tools, the Daytona labwc theme,
+# Chicago95's GTK 2 theme, Chicago95's icons and cursors, and the daytona Qt style plugin.
 set -euo pipefail
 
 # The shell needs a D-Bus session bus (tray icons, notification balloons,
@@ -40,7 +40,6 @@ export WLR_LIBINPUT_NO_DEVICES=1
 # DAYTONA_OUTPUTS (default 1) headless outputs, side by side.
 export WLR_HEADLESS_OUTPUTS="${DAYTONA_OUTPUTS:-1}"
 # As daytona-session sets them (the standard pointer scheme).
-export GTK_THEME=Daytona
 export QT_STYLE_OVERRIDE=daytona
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32
@@ -144,7 +143,6 @@ export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}"
 export PATH="$PATH"
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export QT_PLUGIN_PATH="${QT_PLUGIN_PATH:-}"
-export GTK_THEME=Daytona
 export QT_STYLE_OVERRIDE=daytona
 export XCURSOR_THEME="Daytona Cursors"
 export XCURSOR_SIZE=32

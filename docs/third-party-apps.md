@@ -86,11 +86,25 @@ ends, and an empty `GTK2_RC_FILES` would stop GTK 2 from reading
 `~/.gtkrc-2.0` in a later session of another desktop. GTK 2 programs are
 started from the session, not by D-Bus.
 
-## GTK 3
+## GTK 3 and GTK 4
 
-See `docs/colour-schemes.md`: GTK 3 applications in the session use Chicago95
-in the current colour scheme (`GTK_THEME=Daytona`). GTK 4 and libadwaita
-applications are out of scope.
+Daytona's look is aimed at Qt applications. GTK 3 and GTK 4 moved away from
+the model NT used (header bars, client-side decorations, CSS theming),
+Chicago95 does not handle those applications well, and GNOME discourages
+restyling them. So Daytona leaves their widget theme alone: they draw in
+Adwaita, or in whatever the user chose (`gsettings set
+org.gnome.desktop.interface gtk-theme`, or `gtk-theme-name` in
+`~/.config/gtk-3.0/settings.ini`). A dark preference set in GNOME
+(`color-scheme`) applies in the Daytona session too. They still get
+Chicago95's icons and Daytona's cursors, from Daytona's own `settings.ini`
+(see `docs/colour-schemes.md`), and server-side window frames where they
+ask for them.
+
+Daytona never sets `GTK_THEME` or writes `gtk-theme-name`. Daytona 0.3 and
+earlier gave GTK 3 Chicago95 in the current colour scheme (`GTK_THEME=Daytona`
+and a generated theme in `~/.local/share/themes/Daytona/gtk-3.0`); the first
+start of a newer Daytona removes that generated theme (settings version 4,
+see [settings.md](settings.md)).
 
 ## File manager
 
@@ -177,10 +191,9 @@ without the Daytona theme.
 labwc adds `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP`, `DISPLAY`, the cursor
 variables, `XDG_SESSION_TYPE`, `LABWC_PID` and `LABWC_VER` to both
 activation environments when it starts. Daytona's labwc `autostart` file adds
-`GTK_THEME`, `QT_STYLE_OVERRIDE`, `XDG_SESSION_DESKTOP` and `XDG_CONFIG_DIRS`
-(which starts with Daytona's own GTK `settings.ini` directory), so these
-programs take the Daytona GTK theme, icons, cursors and Qt style like the rest
-of the session.
+`QT_STYLE_OVERRIDE`, `XDG_SESSION_DESKTOP` and `XDG_CONFIG_DIRS` (which starts
+with Daytona's own GTK `settings.ini` directory), so these programs take
+Daytona's icons, cursors and Qt style like the rest of the session.
 
 When the session ends (Log off, or labwc exiting for any other reason, even
 if the shell crashed), labwc runs Daytona's labwc `shutdown` file, which
@@ -200,7 +213,7 @@ in a window inside another desktop, whose environment that is.
 To check, in a Daytona session:
 
 ```bash
-systemctl --user show-environment | grep -E 'GTK_THEME|QT_STYLE_OVERRIDE'
+systemctl --user show-environment | grep -E 'QT_STYLE_OVERRIDE|XDG_CONFIG_DIRS'
 ```
 
 ## File dialogs and screen sharing (portals)
@@ -217,7 +230,7 @@ backend chosen for the desktop. Daytona's choice is
 | --- | --- | --- |
 | File Open and Save dialogs | `xdg-desktop-portal-lxqt`, else `-gtk` | LXQt's dialog is Qt, takes the `daytona` style and Chicago95 icons, and has NT's layout (the folder list, File name and Files of type, Open and Cancel). GTK's has a sidebar and path bar of its own. |
 | Screen sharing (ScreenCast), screenshots | `xdg-desktop-portal-wlr` | Captures labwc's screens through wlroots' protocols. |
-| Everything else (Open With, printing, appearance settings) | `xdg-desktop-portal-gtk` | GTK 3 dialogs in the Daytona theme. |
+| Everything else (Open With, printing, appearance settings) | `xdg-desktop-portal-gtk` | GTK 3 dialogs, in GTK's own theme with Daytona's icons. |
 
 The Daytona package recommends all three backends. Each is started by D-Bus
 when first needed, with the theme variables described above.

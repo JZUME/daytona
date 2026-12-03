@@ -99,8 +99,8 @@ Description: Windows NT 4.0-style desktop shell for labwc
  .
  The package also contains the "daytona" Qt 6 style, which gives other Qt 6
  Widgets applications the NT look, and daytona-themetool, which applies
- Windows 95/NT/Plus! .theme colour schemes to the shell, Qt and GTK 3
- applications and labwc. A "Daytona" session is installed for login managers.
+ Windows 95/NT/Plus! .theme colour schemes to the shell, Qt applications
+ and labwc. A "Daytona" session is installed for login managers.
  .
  Daytona is not affiliated with or endorsed by Microsoft. Windows and
  Windows NT are trademarks of the Microsoft group of companies.
@@ -135,13 +135,12 @@ Depends:
  ${misc:Depends},
 Recommends:
  gtk2-engines-pixbuf,
-Description: Chicago95 GTK theme, icons and cursors for Daytona
+Description: Chicago95 GTK 2 theme, icons and cursors for Daytona
  Chicago95 is a Windows 95 look for GTK, with matching icon and cursor
- themes. Daytona uses its icons and cursors throughout, applies its GTK 3
- theme, in the current Daytona colour scheme, to GTK 3 applications, and its
- GTK 2 theme to GTK 2 applications.
+ themes. Daytona uses its icons and cursors throughout and its GTK 2 theme
+ for GTK 2 applications. GTK 3 and 4 applications keep their own theme.
  .
- This package contains the Chicago95 GTK 2/3 theme and the Chicago95 icon
+ This package contains the Chicago95 GTK 2 theme and the Chicago95 icon
  theme, as pinned by Daytona (system icons only: without icons that replace
  an application's own icon and without the Windows logo), and the "Daytona
  Cursors" cursor theme: the

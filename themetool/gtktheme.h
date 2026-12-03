@@ -2,8 +2,6 @@
 
 #pragma once
 
-#include "colours.h"
-
 #include <QByteArray>
 #include <QList>
 #include <QPair>
@@ -11,24 +9,16 @@
 
 namespace Daytona {
 
-// GTK 3 applications in a Daytona session use the "Daytona" GTK theme
-// (the session sets GTK_THEME=Daytona). The shipped one imports Chicago95
-// unchanged; for other colour schemes daytona-themetool writes a user copy
-// that imports Chicago95 and redefines its named colours.
-
-// The Chicago95 GTK 3 stylesheet, found in the data directories, or empty.
-QString findChicago95GtkCss();
-
-// gtk.css for the scheme: an import of chicagoCss and @define-color rules.
-QByteArray gtkCss(const SchemeColours &colours, const QString &chicagoCss);
+// GTK 3 and 4 applications keep their own theme; Daytona only sets their
+// icon and cursor themes (settings.ini below). Daytona 0.3 and earlier
+// themed them with a "Daytona" GTK 3 theme, which daytona-themetool wrote
+// to gtkUserThemeDir() for colour schemes other than Daytona Classic.
 
 // $XDG_DATA_HOME/themes/Daytona/gtk-3.0
 QString gtkUserThemeDir();
 
-// Writes or removes the generated theme in dir. As with the labwc theme, only
-// a directory marked as generated is ever replaced or removed.
-bool writeGtkTheme(
-    const QString &dir, const SchemeColours &colours, const QString &chicagoCss, QString *error);
+// Removes the GTK 3 theme an older daytona-themetool wrote in dir: only a
+// directory it marked as generated, and only the files it wrote there.
 bool removeGtkTheme(const QString &dir, QString *error);
 
 // $XDG_CONFIG_HOME/daytona/xdg: a configuration directory only the Daytona

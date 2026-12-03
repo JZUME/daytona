@@ -6,6 +6,11 @@ Copies Theme/Chicago95 and Icons/Chicago95 from the third_party/Chicago95
 submodule into OUT_DIR/themes/Chicago95 and OUT_DIR/icons/Chicago95, which
 the build installs, leaving out:
 
+- The GTK 3 and GTK 4 themes. Daytona themes GTK 2 applications only; GTK 3
+  and later keep their own theme (Adwaita, or the user's choice), as
+  Chicago95 does not handle their header bars and client-side decorations
+  well.
+
 - Microsoft's Windows logo. Chicago95 draws the Windows flag on its menu and
   start-here icons, the Windows Update and .exe icons and the theme's start
   buttons. Daytona ships no Microsoft trademarks (AGENT.md).
@@ -147,8 +152,14 @@ def stage_icons(src, icons):
     return removed
 
 
+# Chicago95's GTK 3 theme and the versions it links to.
+GTK3_DIRS = re.compile(r"^gtk-[34](\.|$)")
+
+
 def stage_theme(src, theme):
-    shutil.copytree(src, theme, symlinks=True)
+    shutil.copytree(src, theme, symlinks=True,
+                    ignore=lambda d, names: [n for n in names
+                                             if Path(d) == src and GTK3_DIRS.match(n)])
     # The start-button images: the Windows logo, alone or with "Start", for
     # panels that are not Daytona's.
     misc = theme / "misc"

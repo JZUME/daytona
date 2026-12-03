@@ -95,7 +95,7 @@ export GTK2_RC_FILES="$prefix/share/daytona/gtk-2.0/gtkrc"
 export DAYTONA_SCREENSHOT_SIZE="${width}x${height}"
 if [[ "${DAYTONA_SMOKE_ACTIVATION:-}" == 1 ]]; then
     export LABWC_UPDATE_ACTIVATION_ENV=true
-    export GTK_THEME=Daytona QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=Daytona
+    export QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=Daytona
 fi
 
 labwc_pid=""

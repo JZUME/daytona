@@ -45,13 +45,9 @@ still names it is changed to Daytona Classic once, by the settings migration
   the Gradient keys (Windows 95 and NT) keeps solid title bars in its own
   colours. Display Properties' preview and the lock screen draw title bars
   the same way.
-- **GTK 3 applications:** writes a `Daytona` GTK theme to
-  `$XDG_DATA_HOME/themes/Daytona/gtk-3.0/gtk.css`. It imports Chicago95 and
-  redefines Chicago95's named colours (`bg_color`, `selected_bg_color`, ...).
-  The Daytona session sets `GTK_THEME=Daytona`, so only GTK applications in
-  that session are affected. GTK applications pick up the change when they
-  next start. Chicago95's images (check boxes, scroll arrows) keep their
-  Daytona Classic colours.
+- **GTK applications** do not take the colour scheme. GTK 2 applications use
+  Chicago95's GTK 2 theme in its own colours, and GTK 3 and 4 applications
+  keep their own theme (see [third-party-apps.md](third-party-apps.md)).
 - **GTK icons and cursors:** sets `gtk-icon-theme-name=Chicago95`,
   `gtk-cursor-theme-name=Daytona Cursors` and `gtk-cursor-theme-size` (the
   pointer scheme's size) in `$XDG_CONFIG_HOME/daytona/xdg/gtk-3.0/settings.ini`,
@@ -70,8 +66,8 @@ still names it is changed to Daytona Classic once, by the settings migration
   `$XDG_DATA_HOME/daytona/wallpaper/` and records it, with its tile, centre, stretch, fit or fill mode, in
   `daytona.ini`.
 
-For Daytona Classic, the generated labwc and GTK themes are removed, so the
-shipped ones apply. Only directories Daytona generated (marked with a
+For Daytona Classic, the generated labwc theme is removed, so the shipped one
+applies. Only directories Daytona generated (marked with a
 `.daytona-generated` file) are ever replaced or removed.
 
 `apply` lists the parts of a `.theme` file Daytona does not support: Windows
