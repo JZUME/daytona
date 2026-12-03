@@ -64,6 +64,23 @@ namespace {
             qWarning("Cannot remove the old Daytona GTK 3 theme: %s", qPrintable(error));
     }
 
+    // Version 4 to 5 (0.4): the filtered copy of Chicago95's icons is
+    // installed as the "Daytona" icon theme, not under upstream's name.
+    // Rename it in the settings.ini Daytona writes (after step 2 moved
+    // Daytona's values there); the user's own file is left alone.
+    void renameIconTheme(QSettings &)
+    {
+        const QString path = gtkSettingsPath();
+        for (const auto &[key, value] : readGtkSettingValues(path)) {
+            if (key != "gtk-icon-theme-name" || value != "Chicago95")
+                continue;
+            QString error;
+            if (!setGtkSettingValues(path, { { key, "Daytona" } }, &error))
+                qWarning("Cannot rename the icon theme: %s", qPrintable(error));
+            return;
+        }
+    }
+
     // steps[n] takes a file from version n to n + 1. Add new steps at the end
     // and raise CurrentSettingsVersion with them; never change an old one.
     using Step = void (*)(QSettings &);
@@ -72,6 +89,7 @@ namespace {
         moveGtkSettings,
         moveRunHistory,
         removeGtk3Theme,
+        renameIconTheme,
     };
 
     void setError(QString *error, const QString &text)

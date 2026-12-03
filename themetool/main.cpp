@@ -101,14 +101,14 @@ void applyWallpaper(const Daytona::ColourScheme &scheme)
     std::printf("Wallpaper: %s (%s)\n", qPrintable(target), qPrintable(scheme.wallpaperMode));
 }
 
-// GTK applications: the Chicago95 icon theme and Daytona's cursor theme in
+// GTK applications: Daytona's icon theme (Chicago95's) and cursor theme in
 // Daytona's own settings.ini (read in Daytona sessions only). GTK 3 and 4
 // keep their own widget theme, so the colour scheme does not reach them.
 void applyGtk()
 {
     QString error;
     const QString settings = Daytona::gtkSettingsPath();
-    if (!Daytona::setGtkSettings(settings, QStringLiteral("Chicago95"),
+    if (!Daytona::setGtkSettings(settings, QStringLiteral("Daytona"),
             QString::fromLatin1(Daytona::CursorThemeName), &error))
         std::fprintf(stderr, "GTK settings not changed: %s\n", qPrintable(error));
     // The pointer scheme's size, as daytona-session set it.

@@ -221,8 +221,9 @@ int main(int argc, char *argv[])
     // changes to it.
     QApplication::setStyle(new Daytona::Style);
     QApplication::setFont(QFont(QStringLiteral("sans"), 8));
-    // Window and menu icons come from Chicago95, installed with Daytona.
-    QIcon::setThemeName(QStringLiteral("Chicago95"));
+    // Window and menu icons come from Daytona's icon theme (Chicago95's
+    // system icons, installed with Daytona).
+    QIcon::setThemeName(QStringLiteral("Daytona"));
 
     // The screen sharing chooser, run by xdg-desktop-portal-wlr (see
     // xdg/xdg-desktop-portal-wlr): a dialog of its own, beside the shell.

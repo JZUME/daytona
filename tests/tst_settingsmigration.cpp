@@ -127,8 +127,9 @@ private Q_SLOTS:
         writeFile(user + QStringLiteral(".daytona-backup"), "[Settings]\ngtk-font-name=Sans 9\n");
         QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
         QCOMPARE(readFile(user), QByteArray("[Settings]\ngtk-font-name=Sans 9\n"));
+        // Step 5 then gives the icon theme its new name.
         QCOMPARE(readFile(Daytona::gtkSettingsPath()),
-            QByteArray("[Settings]\ngtk-icon-theme-name=Chicago95\n"));
+            QByteArray("[Settings]\ngtk-icon-theme-name=Daytona\n"));
         QVERIFY(QFile::remove(user));
         QVERIFY(QFile::remove(Daytona::gtkSettingsPath()));
     }
@@ -178,6 +179,35 @@ private Q_SLOTS:
         QCOMPARE(migrateSettingsFile(again), SettingsMigration::Migrated);
         QCOMPARE(readFile(dir + QStringLiteral("/gtk.css")), QByteArray("/* mine */"));
         QVERIFY(QDir(themes).removeRecursively());
+    }
+
+    void step5RenamesIconTheme()
+    {
+        const QString own = Daytona::gtkSettingsPath();
+        QVERIFY(QDir().mkpath(QFileInfo(own).absolutePath()));
+        writeFile(own,
+            "[Settings]\ngtk-icon-theme-name=Chicago95\ngtk-cursor-theme-name=Daytona Cursors\n");
+        const QString file = path(QStringLiteral("step5.ini"));
+        writeFile(file, "[General]\nSettingsVersion=4\n");
+        QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
+        const QByteArray renamed
+            = "[Settings]\ngtk-icon-theme-name=Daytona\ngtk-cursor-theme-name=Daytona Cursors\n";
+        QCOMPARE(readFile(own), renamed);
+
+        // Another icon theme there is kept, and the user's own file is never
+        // touched.
+        writeFile(own, "[Settings]\ngtk-icon-theme-name=Papirus\n");
+        const QString user = Daytona::userGtkSettingsPath();
+        QVERIFY(QDir().mkpath(QFileInfo(user).absolutePath()));
+        writeFile(user, "[Settings]\ngtk-icon-theme-name=Chicago95\n");
+        // A new file: QSettings caches a file it read in this second.
+        const QString again = path(QStringLiteral("step5b.ini"));
+        writeFile(again, "[General]\nSettingsVersion=4\n");
+        QCOMPARE(migrateSettingsFile(again), SettingsMigration::Migrated);
+        QCOMPARE(readFile(own), QByteArray("[Settings]\ngtk-icon-theme-name=Papirus\n"));
+        QCOMPARE(readFile(user), QByteArray("[Settings]\ngtk-icon-theme-name=Chicago95\n"));
+        QVERIFY(QFile::remove(own));
+        QVERIFY(QFile::remove(user));
     }
 
     void unreadableVersionIsVersion0()

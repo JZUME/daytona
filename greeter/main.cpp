@@ -89,7 +89,7 @@ int main(int argc, char *argv[])
     QApplication::setQuitOnLastWindowClosed(false);
     QApplication::setStyle(new Daytona::Style);
     QApplication::setFont(QFont(QStringLiteral("sans"), 8));
-    QIcon::setThemeName(QStringLiteral("Chicago95"));
+    QIcon::setThemeName(QStringLiteral("Daytona"));
 
     const QString socket = qEnvironmentVariable("GREETD_SOCK");
     if (socket.isEmpty()) {

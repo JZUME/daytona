@@ -11,9 +11,10 @@ if(NOT EXISTS "${CHICAGO95_DIR}/Theme/Chicago95/index.theme")
         "or clone with --recurse-submodules.")
 endif()
 
-# The theme and icon theme are staged in the build tree without the Windows
-# logo and without icons that replace an application's own icon
-# (scripts/stage-chicago95.py), and installed from there.
+# The GTK 2 theme and icon theme are staged in the build tree without the
+# Windows logo and without icons that replace an application's own icon
+# (scripts/stage-chicago95.py), and installed from there under Daytona's
+# own name, "Daytona", as they are no longer upstream's Chicago95.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(CHICAGO95_STAGE "${CMAKE_BINARY_DIR}/chicago95")
 set(CHICAGO95_STAGE_SCRIPT "${PROJECT_SOURCE_DIR}/scripts/stage-chicago95.py")
@@ -29,10 +30,10 @@ add_custom_command(
     VERBATIM)
 add_custom_target(daytona-chicago95 ALL DEPENDS "${CHICAGO95_STAGE}/stamp")
 
-install(DIRECTORY "${CHICAGO95_STAGE}/themes/Chicago95"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/themes")
+install(DIRECTORY "${CHICAGO95_STAGE}/themes/Daytona/gtk-2.0"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/themes/Daytona")
 
-install(DIRECTORY "${CHICAGO95_STAGE}/icons/Chicago95"
+install(DIRECTORY "${CHICAGO95_STAGE}/icons/Daytona"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/icons")
 
 # "Standard Cursors", the Windows 95 cursor set Chicago95 recommends, is not
