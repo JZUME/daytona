@@ -5,6 +5,7 @@
 #include "desktopentry.h"
 #include "xdgmenu.h"
 
+#include <QDBusMessage>
 #include <QFileSystemWatcher>
 #include <QFutureWatcher>
 #include <QObject>
@@ -78,12 +79,25 @@ struct LaunchResult
 
 // Starts a program detached, as QProcess::startDetached does, but with its
 // output thrown away: the shell's own output is its log (see
-// session/daytona-log), and programs it starts are not part of that.
+// session/daytona-log), and programs it starts are not part of that. The
+// program gets an xdg-activation token for the user's last click or key
+// press (see activation.h), so its window comes to the front.
 bool startProgram(const QString &program, const QStringList &arguments = {},
     const QString &workingDirectory = {}, qint64 *pid = nullptr);
 
-// Starts an application detached, with structured arguments and no shell.
-// Terminal applications run inside terminalCommand.
+// The org.freedesktop.Application call that starts a DBusActivatable=true
+// entry: Activate, or Open with files (paths or URIs) as URIs, with the
+// activation token in its platform data. An invalid message (type
+// InvalidMessage) when the entry is not D-Bus-activatable.
+QDBusMessage applicationActivation(
+    const DesktopEntry &entry, const QStringList &files, const QString &token);
+
+// Starts an application detached, with structured arguments and no shell,
+// and an activation token. Terminal applications run inside
+// terminalCommand. A DBusActivatable=true entry whose name is on the
+// session bus (or can be started there) is asked over D-Bus instead, and
+// started from Exec only if that call fails; the result is then known
+// later, and a failure is only logged.
 LaunchResult launch(const DesktopEntry &entry, const QStringList &files = {},
     const QStringList &terminalCommand
     = { QStringLiteral("x-terminal-emulator"), QStringLiteral("-e") });

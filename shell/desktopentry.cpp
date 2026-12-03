@@ -205,10 +205,44 @@ std::optional<DesktopEntry> DesktopEntry::parse(
     entry.terminal = isTrue(values.value(QStringLiteral("Terminal")));
     entry.noDisplay = isTrue(values.value(QStringLiteral("NoDisplay")));
     entry.hidden = isTrue(values.value(QStringLiteral("Hidden")));
+    entry.dbusActivatable = isTrue(values.value(QStringLiteral("DBusActivatable")));
     entry.categories = splitList(values.value(QStringLiteral("Categories")));
     entry.onlyShowIn = splitList(values.value(QStringLiteral("OnlyShowIn")));
     entry.notShowIn = splitList(values.value(QStringLiteral("NotShowIn")));
     return entry;
+}
+
+QString DesktopEntry::dbusName() const
+{
+    if (!dbusActivatable || !id.endsWith(QLatin1String(".desktop")))
+        return {};
+    const QString name = id.chopped(8);
+    // A well-known D-Bus name: at least two elements of [A-Za-z0-9_-], none
+    // starting with a digit, 255 characters at most (D-Bus specification).
+    const QStringList elements = name.split(QLatin1Char('.'));
+    if (name.size() > 255 || elements.size() < 2)
+        return {};
+    for (const QString &element : elements) {
+        if (element.isEmpty() || element.front().isDigit())
+            return {};
+        for (const QChar c : element) {
+            if (!(c.isLetterOrNumber() && c.unicode() < 128) && c != QLatin1Char('_')
+                && c != QLatin1Char('-'))
+                return {};
+        }
+    }
+    return name;
+}
+
+QString DesktopEntry::dbusObjectPath() const
+{
+    // Desktop Entry specification, D-Bus Activation: "/" and the name, with
+    // "." as "/" and "-" as "_".
+    QString name = dbusName();
+    if (name.isEmpty())
+        return {};
+    name.replace(QLatin1Char('.'), QLatin1Char('/')).replace(QLatin1Char('-'), QLatin1Char('_'));
+    return QLatin1Char('/') + name;
 }
 
 bool DesktopEntry::shouldShow(const QString &desktopName) const

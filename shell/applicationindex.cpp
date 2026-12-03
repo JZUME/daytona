@@ -2,6 +2,14 @@
 
 #include "applicationindex.h"
 
+#include "activation.h"
+
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDir>
 #include <QDirIterator>
 #include <QFileInfo>
@@ -9,6 +17,7 @@
 #include <QProcess>
 #include <QSet>
 #include <QStandardPaths>
+#include <QUrl>
 #include <QtConcurrent/QtConcurrentRun>
 
 Q_LOGGING_CATEGORY(lcApps, "daytona.applications", QtInfoMsg)
@@ -146,38 +155,129 @@ void ApplicationIndex::watch()
         m_watcher.addPaths(toAdd);
 }
 
+namespace {
+
+    bool startWithToken(const QString &program, const QStringList &arguments,
+        const QString &workingDirectory, const QString &token, qint64 *pid)
+    {
+        QProcess process;
+        process.setProgram(program);
+        process.setArguments(arguments);
+        process.setWorkingDirectory(workingDirectory);
+        process.setProcessEnvironment(
+            launchEnvironment(QProcessEnvironment::systemEnvironment(), token));
+        process.setStandardOutputFile(QProcess::nullDevice());
+        process.setStandardErrorFile(QProcess::nullDevice());
+        return process.startDetached(pid);
+    }
+
+    LaunchResult execEntry(const DesktopEntry &entry, const QStringList &files,
+        const QStringList &terminalCommand, const QString &token)
+    {
+        std::optional<QStringList> command = entry.commandLine(files);
+        if (!command)
+            return { false, QStringLiteral("%1 has an invalid Exec line").arg(entry.id) };
+        if (entry.terminal) {
+            if (terminalCommand.isEmpty())
+                return { false, QStringLiteral("no terminal is configured") };
+            *command = terminalCommand + *command;
+        }
+        const QString program = command->takeFirst();
+        QString workingDirectory = entry.workingDirectory;
+        if (workingDirectory.isEmpty() || !QDir(workingDirectory).exists())
+            workingDirectory = QDir::homePath();
+        qint64 pid = 0;
+        if (!startWithToken(program, *command, workingDirectory, token, &pid))
+            return { false, QStringLiteral("could not start %1").arg(program) };
+        qCDebug(lcApps) << "launched" << entry.id << "as pid" << pid;
+        return { true, {} };
+    }
+
+    // Whether the session bus has the name, or can start it.
+    bool dbusNameAvailable(const QString &name)
+    {
+        QDBusConnectionInterface *bus = QDBusConnection::sessionBus().interface();
+        if (!bus)
+            return false;
+        if (bus->isServiceRegistered(name).value())
+            return true;
+        return bus->activatableServiceNames().value().contains(name);
+    }
+
+} // namespace
+
 bool startProgram(const QString &program, const QStringList &arguments,
     const QString &workingDirectory, qint64 *pid)
 {
-    QProcess process;
-    process.setProgram(program);
-    process.setArguments(arguments);
-    process.setWorkingDirectory(workingDirectory);
-    process.setStandardOutputFile(QProcess::nullDevice());
-    process.setStandardErrorFile(QProcess::nullDevice());
-    return process.startDetached(pid);
+    return startWithToken(program, arguments, workingDirectory, requestActivationToken(), pid);
+}
+
+QDBusMessage applicationActivation(
+    const DesktopEntry &entry, const QStringList &files, const QString &token)
+{
+    const QString name = entry.dbusName();
+    if (name.isEmpty())
+        return {};
+    QVariantMap platformData;
+    if (!token.isEmpty()) {
+        platformData.insert(QStringLiteral("activation-token"), token);
+        platformData.insert(QStringLiteral("desktop-startup-id"), token);
+    }
+    const QString interface = QStringLiteral("org.freedesktop.Application");
+    if (files.isEmpty()) {
+        QDBusMessage message = QDBusMessage::createMethodCall(
+            name, entry.dbusObjectPath(), interface, QStringLiteral("Activate"));
+        message << platformData;
+        return message;
+    }
+    QStringList uris;
+    for (const QString &file : files) {
+        // Already a URI (scheme:...), or a local path.
+        const QUrl url(file);
+        uris << (url.scheme().size() > 1 ? url.toString(QUrl::FullyEncoded)
+                                         : QUrl::fromLocalFile(file).toString(QUrl::FullyEncoded));
+    }
+    QDBusMessage message = QDBusMessage::createMethodCall(
+        name, entry.dbusObjectPath(), interface, QStringLiteral("Open"));
+    message << uris << platformData;
+    return message;
 }
 
 LaunchResult launch(
     const DesktopEntry &entry, const QStringList &files, const QStringList &terminalCommand)
 {
-    std::optional<QStringList> command = entry.commandLine(files);
-    if (!command)
-        return { false, QStringLiteral("%1 has an invalid Exec line").arg(entry.id) };
-    if (entry.terminal) {
-        if (terminalCommand.isEmpty())
-            return { false, QStringLiteral("no terminal is configured") };
-        *command = terminalCommand + *command;
+    QString appId = entry.id;
+    if (appId.endsWith(QLatin1String(".desktop")))
+        appId.chop(8);
+    const QString token = requestActivationToken(appId);
+
+    // DBusActivatable=true: ask the application over D-Bus, as the Desktop
+    // Entry specification says, so a running one opens a window (or the
+    // files) itself. Exec is used when the name cannot be reached, and if
+    // the call fails.
+    const QDBusMessage activation
+        = entry.terminal ? QDBusMessage() : applicationActivation(entry, files, token);
+    if (activation.type() == QDBusMessage::MethodCallMessage
+        && dbusNameAvailable(activation.service())) {
+        auto *watcher = new QDBusPendingCallWatcher(
+            QDBusConnection::sessionBus().asyncCall(activation), qApp);
+        QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher,
+            [watcher, entry, files, terminalCommand, token] {
+                watcher->deleteLater();
+                const QDBusPendingReply<> reply = *watcher;
+                if (!reply.isError()) {
+                    qCDebug(lcApps) << "activated" << entry.id << "over D-Bus";
+                    return;
+                }
+                qCWarning(lcApps) << "D-Bus activation of" << entry.id
+                                  << "failed:" << reply.error().message() << "- using Exec";
+                const LaunchResult result = execEntry(entry, files, terminalCommand, token);
+                if (!result.ok)
+                    qCWarning(lcApps) << "Cannot start" << entry.id << ":" << result.error;
+            });
+        return { true, {} };
     }
-    const QString program = command->takeFirst();
-    QString workingDirectory = entry.workingDirectory;
-    if (workingDirectory.isEmpty() || !QDir(workingDirectory).exists())
-        workingDirectory = QDir::homePath();
-    qint64 pid = 0;
-    if (!startProgram(program, *command, workingDirectory, &pid))
-        return { false, QStringLiteral("could not start %1").arg(program) };
-    qCDebug(lcApps) << "launched" << entry.id << "as pid" << pid;
-    return { true, {} };
+    return execEntry(entry, files, terminalCommand, token);
 }
 
 } // namespace Daytona

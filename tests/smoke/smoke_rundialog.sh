@@ -3,7 +3,8 @@
 # Start > Run... runs what is typed: a command line runs through the shell
 # and the dialog closes; a program that does not exist gives NT's "Cannot
 # find the file" warning and leaves the dialog open; the next time, the last
-# command is offered again, so Enter alone runs it.
+# command is offered again, so Enter alone runs it; and what it runs gets an
+# activation token.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
@@ -55,3 +56,19 @@ open_run
 daytona-smoke-keys Return
 wait_until 10 test -e "$marker"
 wait_until 5 closed Run
+
+# A program gets an xdg-activation token for the key press that started it,
+# so labwc brings its window to the front (and a single-instance program
+# raises its running window).
+env_file="$XDG_RUNTIME_DIR/run-environment"
+open_run
+daytona-smoke-keys "text:env >$env_file" Return
+wait_until 10 test -s "$env_file"
+wait_until 5 closed Run
+for var in XDG_ACTIVATION_TOKEN DESKTOP_STARTUP_ID; do
+    if ! grep -q "^$var=." "$env_file"; then
+        echo "a program started from Run has no $var:" >&2
+        cat "$env_file" >&2
+        exit 1
+    fi
+done

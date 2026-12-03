@@ -11,6 +11,8 @@ pkg_check_modules(Canberra REQUIRED IMPORTED_TARGET libcanberra)
 
 # Shell logic lives in a static library so tests can link it.
 add_library(daytona-shell-core STATIC
+    activation.cpp
+    activation.h
     applicationindex.cpp
     applicationindex.h
     balloon.cpp
@@ -147,9 +149,12 @@ target_link_libraries(daytona-shell-core PUBLIC
     Qt6::Widgets Qt6::Concurrent Qt6::DBus Qt6::WaylandClient Qt6::Xml LayerShellQt::Interface
     daytona-style daytona-theme-core)
 target_link_libraries(daytona-shell-core PRIVATE PkgConfig::PulseAudio PkgConfig::Canberra PkgConfig::WaylandClient)
+pkg_check_modules(WaylandProtocols REQUIRED wayland-protocols)
+pkg_get_variable(WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
 qt_generate_wayland_protocol_client_sources(daytona-shell-core
     FILES ${PROJECT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml
-          ${PROJECT_SOURCE_DIR}/protocols/wlr-output-management-unstable-v1.xml)
+          ${PROJECT_SOURCE_DIR}/protocols/wlr-output-management-unstable-v1.xml
+          ${WAYLAND_PROTOCOLS_DIR}/staging/xdg-activation/xdg-activation-v1.xml)
 
 # The logo is SVG; Qt loads it through the SVG icon engine plugin
 # (qt6-svg-plugins) at run time, so no extra library is linked.

@@ -94,7 +94,7 @@ What was found when the existing tests were reviewed, and what was done about it
 |---|---|
 | `smoke_taskbar_click` | Clicking the active window's button minimises it, a second click restores it, and another button activates its window. Alt+F4 closes a window and its button goes. Window states come from the compositor. |
 | `smoke_keybindings` | labwc's bindings in `labwc/rc.xml`, pressed on a keyboard: Ctrl+Esc, Esc, the Windows key alone, Win+Pause, Print Screen, Win+L. Other tests run `daytona-shell --option` directly and skip the binding. |
-| `smoke_rundialog` | Start > Run... runs a command line; a missing program gives the warning and keeps the dialog; Enter alone runs the last command again. |
+| `smoke_rundialog` | Start > Run... runs a command line; a missing program gives the warning and keeps the dialog; Enter alone runs the last command again; the program gets an activation token (`XDG_ACTIVATION_TOKEN`, `DESKTOP_STARTUP_ID`). |
 | `smoke_lock_crash` | A second lock request starts no second locker. If `daytona-lock` is killed, the taskbar never shows and a new locker takes over. If the shell exits, the lock holds. |
 | `smoke_shell_restart` | A crashed shell (SIGSEGV) is started again: the taskbar comes back, one shell owns `org.daytona.Shell`, the notification, tray and screen saver names again, and the crash and the shell's own messages are in its log file. |
 | `smoke_shell_give_up` | After 5 crashes within a minute the shell is not started again; a message names the log file, and Retry starts the shell. Takes about 30 seconds. |
@@ -135,6 +135,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Start menu: open/close by button, key, Ctrl+Esc, Esc, Windows key | E2E | `smoke_startmenu`, `smoke_keybindings` |
 | Start menu: submenus on hover | E2E | `smoke_startmenu_hover` |
 | Start menu Programs from the menu spec, flat list | Unit | `tst_xdgmenu`, `tst_startmenu`; launching a program from it is **assumed** |
+| Launching: Exec, D-Bus activation (`DBusActivatable`), activation tokens | Unit + E2E | `tst_desktopentry` (message, fallback to Exec, environment), `smoke_rundialog` (token from labwc); a running single-instance app raising its window is **assumed** |
 | Documents (recent files) | Unit | `tst_recentdocuments` |
 | Run dialog | E2E + unit | `smoke_rundialog`, `tst_rundialog`; Browse... is **assumed** |
 | Shut Down dialog choices | Unit | `tst_shutdowndialog`; actually logging off, shutting down or restarting is **assumed** |
@@ -234,6 +235,7 @@ by what they need.
 - [ ] Drag a file from the file manager and hold it over a minimised window's taskbar button: the window comes forward and the file can be dropped into it. Try the same from an X11 app (for example under Wine) and with Auto hide on.
 - [ ] Right-click the desktop: Arrange Icons, Line up Icons, Paste, New > Folder and Properties work.
 - [ ] Start > Programs: launch an app from a program group; it appears with its own icon.
+- [ ] Launch a single-instance app (gnome-text-editor) twice from the Start menu, with another window focused in between: the second launch brings its window to the front.
 - [ ] Start > Find: opens the file manager's search.
 - [ ] Start > Documents: lists files recently opened.
 - [ ] Run > Browse...: the file dialog opens and the chosen file fills the box.

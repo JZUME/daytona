@@ -691,6 +691,7 @@ Treat application metadata, `.desktop` files and `.theme` files as untrusted inp
 
 * Window titles and app ids are not safe for shell execution or file paths.
 * Launch applications with `QProcess::startDetached` and structured arguments, following the Desktop Entry `Exec` field-code rules. Do not use `/bin/sh -c` unless shell semantics are explicitly required (e.g. the Run dialog, where the user is typing a command).
+* Start every program the user asks for through `startProgram()` or `launch()` (`shell/applicationindex.h`): they give it an xdg-activation token for the user's last input (`XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID`, `shell/activation.cpp`), so labwc brings its window to the front, and `launch()` starts `DBusActivatable=true` entries through `org.freedesktop.Application`, falling back to `Exec`.
 * The Run dialog runs as the user; it is not a privilege boundary.
 * The session runs as the normal user. No setuid, no root helpers.
 

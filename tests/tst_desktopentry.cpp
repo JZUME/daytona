@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "activation.h"
 #include "applicationindex.h"
 #include "desktopentry.h"
 
@@ -277,6 +278,84 @@ private Q_SLOTS:
         while (!QFile::exists(target) && t.elapsed() < 5000)
             QTest::qWait(50);
         QVERIFY(QFile::exists(target));
+    }
+
+    void dbusActivatable()
+    {
+        QVERIFY(parse("[Desktop Entry]\nType=Application\nName=A\nExec=a\nDBusActivatable=true\n")
+                .dbusActivatable);
+        DesktopEntry e = withExec(QStringLiteral("gnome-text-editor"));
+        e.id = QStringLiteral("org.gnome.Text-Editor.desktop");
+        QVERIFY(e.dbusName().isEmpty()); // DBusActivatable not set
+        e.dbusActivatable = true;
+        QCOMPARE(e.dbusName(), QStringLiteral("org.gnome.Text-Editor"));
+        QCOMPARE(e.dbusObjectPath(), QStringLiteral("/org/gnome/Text_Editor"));
+        // IDs that are not D-Bus names are started from Exec.
+        for (const char *id : { "gedit.desktop", "org.2bad.App.desktop", "org..App.desktop",
+                 "org.ex ample.App.desktop", "org.example.App" }) {
+            e.id = QString::fromLatin1(id);
+            QVERIFY2(e.dbusName().isEmpty(), id);
+            QVERIFY(e.dbusObjectPath().isEmpty());
+        }
+    }
+
+    void dbusActivationMessage()
+    {
+        DesktopEntry e = withExec(QStringLiteral("app"));
+        e.id = QStringLiteral("org.example.App.desktop");
+        QCOMPARE(applicationActivation(e, {}, {}).type(), QDBusMessage::InvalidMessage);
+        e.dbusActivatable = true;
+
+        const QDBusMessage activate = applicationActivation(e, {}, QStringLiteral("tok"));
+        QCOMPARE(activate.service(), QStringLiteral("org.example.App"));
+        QCOMPARE(activate.path(), QStringLiteral("/org/example/App"));
+        QCOMPARE(activate.interface(), QStringLiteral("org.freedesktop.Application"));
+        QCOMPARE(activate.member(), QStringLiteral("Activate"));
+        QCOMPARE(activate.arguments().size(), 1);
+        const QVariantMap data = activate.arguments().at(0).toMap();
+        QCOMPARE(data.value(QStringLiteral("activation-token")).toString(), QStringLiteral("tok"));
+        QCOMPARE(
+            data.value(QStringLiteral("desktop-startup-id")).toString(), QStringLiteral("tok"));
+
+        const QDBusMessage open = applicationActivation(
+            e, { QStringLiteral("/tmp/a b.txt"), QStringLiteral("https://example.org/x") }, {});
+        QCOMPARE(open.member(), QStringLiteral("Open"));
+        QCOMPARE(open.arguments().at(0).toStringList(),
+            (QStringList { QStringLiteral("file:///tmp/a%20b.txt"),
+                QStringLiteral("https://example.org/x") }));
+        QVERIFY(open.arguments().at(1).toMap().isEmpty()); // no token, no platform data
+    }
+
+    void dbusActivatableFallsBackToExec()
+    {
+        // Nobody owns or can start this name: Exec runs, at once.
+        const QString target = m_tmp.filePath(QStringLiteral("from-exec"));
+        DesktopEntry e = withExec(QStringLiteral("touch %f"));
+        e.id = QStringLiteral("org.daytona.NoSuchTestApp.desktop");
+        e.dbusActivatable = true;
+        QVERIFY(launch(e, { target }).ok);
+        QElapsedTimer t;
+        t.start();
+        while (!QFile::exists(target) && t.elapsed() < 5000)
+            QTest::qWait(50);
+        QVERIFY(QFile::exists(target));
+    }
+
+    void environmentToken()
+    {
+        QProcessEnvironment base;
+        base.insert(QStringLiteral("PATH"), QStringLiteral("/bin"));
+        base.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), QStringLiteral("stale"));
+        base.insert(QStringLiteral("DESKTOP_STARTUP_ID"), QStringLiteral("stale"));
+        const QProcessEnvironment none = launchEnvironment(base, {});
+        QVERIFY(!none.contains(QStringLiteral("XDG_ACTIVATION_TOKEN")));
+        QVERIFY(!none.contains(QStringLiteral("DESKTOP_STARTUP_ID")));
+        QCOMPARE(none.value(QStringLiteral("PATH")), QStringLiteral("/bin"));
+        const QProcessEnvironment with = launchEnvironment(base, QStringLiteral("t1"));
+        QCOMPARE(with.value(QStringLiteral("XDG_ACTIVATION_TOKEN")), QStringLiteral("t1"));
+        QCOMPARE(with.value(QStringLiteral("DESKTOP_STARTUP_ID")), QStringLiteral("t1"));
+        // Without a Wayland application there is no token.
+        QVERIFY(requestActivationToken(QStringLiteral("org.example.App")).isEmpty());
     }
 
     void launchFailures()
