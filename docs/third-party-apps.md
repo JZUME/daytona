@@ -187,6 +187,27 @@ To see what would start, and why other entries are skipped:
 dex --autostart --environment Daytona --dry-run --verbose
 ```
 
+## Starting programs (activation tokens and D-Bus activation)
+
+Everything the shell starts for the user (the Start menu, Run, desktop icons,
+Control Panel applets, `xdg-open` for files and folders) gets an
+xdg-activation token: the shell asks labwc for one (`xdg-activation-v1`) for
+the click or key press that asked for the program, and passes it as
+`XDG_ACTIVATION_TOKEN` (and, for X11 programs under Xwayland, as
+`DESKTOP_STARTUP_ID`). When the program shows its window it hands the token
+back, and labwc brings that window to the front. It matters most for
+single-instance programs (a second launch of a text editor or a terminal with
+its own server raises the running window) and for programs `xdg-open` starts.
+labwc 0.8.3 honours any token made for a recent input event of its seat; a
+window rule with `ignoreFocusRequest` turns this off for a program.
+
+Entries with `DBusActivatable=true` (most GNOME applications) are started as
+the Desktop Entry specification says: the shell calls
+`org.freedesktop.Application.Activate`, or `Open` with the files as URIs, on
+the application's D-Bus name (the desktop file ID without `.desktop`), with the
+token in its platform data. If the name is neither running nor activatable on
+the session bus, or the call fails, the `Exec` line is used instead.
+
 ## Programs started by D-Bus and systemd
 
 Some programs are not started from the session but by D-Bus activation or

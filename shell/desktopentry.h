@@ -24,6 +24,7 @@ struct DesktopEntry
     bool terminal = false;
     bool noDisplay = false;
     bool hidden = false;
+    bool dbusActivatable = false; // "DBusActivatable" key
     QStringList categories;
     QStringList onlyShowIn;
     QStringList notShowIn;
@@ -43,6 +44,13 @@ struct DesktopEntry
     // shell. files are local paths or URLs passed for %f/%F/%u/%U. Returns
     // nothing if Exec is empty or malformed.
     std::optional<QStringList> commandLine(const QStringList &files = {}) const;
+
+    // For DBusActivatable=true: the application's D-Bus name (the desktop
+    // file ID without ".desktop") and object path, where it implements
+    // org.freedesktop.Application. Empty when the entry is not
+    // D-Bus-activatable or its ID is not a valid D-Bus name.
+    QString dbusName() const;
+    QString dbusObjectPath() const;
 };
 
 // Locale keys to try for localised values, most specific first, per the
