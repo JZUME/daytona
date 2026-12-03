@@ -9,7 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(DAYTONA_WERROR "Treat compiler warnings as errors" OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Widgets Test LinguistTools)
 qt_standard_project_setup()
 
 include(GNUInstallDirs)
@@ -36,6 +36,8 @@ add_subdirectory(labwc)
 add_subdirectory(session)
 add_subdirectory(xdg)
 add_subdirectory(third_party)
+# After the programs it translates.
+add_subdirectory(translations)
 
 include(CTest)
 if(BUILD_TESTING)

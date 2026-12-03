@@ -160,3 +160,13 @@ target_compile_definitions(tst_stylevisual PRIVATE
     DAYTONA_VISUAL_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data/visual")
 set_tests_properties(tst_stylevisual PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/stylevisual-config;QT_STYLE_OVERRIDE=")
+
+# Loading translations: a small German test catalog and the shipped English
+# plurals, built into the test under :/test-i18n.
+daytona_add_test(tst_translations daytona-colours)
+qt_add_lrelease(tst_translations
+    TS_FILES ${PROJECT_SOURCE_DIR}/translations/daytona_en.ts data/i18n/daytona_de.ts
+    QM_FILES_OUTPUT_VARIABLE tst_translations_qm)
+qt_add_resources(tst_translations test_i18n
+    PREFIX /test-i18n BASE ${CMAKE_CURRENT_BINARY_DIR} FILES ${tst_translations_qm})
+set_tests_properties(tst_translations PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

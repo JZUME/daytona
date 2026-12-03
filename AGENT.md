@@ -217,6 +217,7 @@ Daytona
 ├── session/      wayland-session .desktop file and launcher script
 ├── artwork/      original Daytona artwork (fallback Start button logo)
 ├── third_party/  git submodules only (Chicago95)
+├── translations/ Qt Linguist catalogs (daytona_<language>.ts), built into the shell, lock screen and greeter
 ├── tests/        Qt Test suites and headless smoke tests
 └── .devcontainer/ Codespaces / dev container definition
 ```
@@ -681,6 +682,12 @@ Avoid unless justified:
 * `QWidget::setStyleSheet` for core styling
 
 Compile with warnings enabled (`-Wall -Wextra`) and treat new warnings as defects. Format with clang-format using the repository's configuration.
+
+Translatable text (see [docs/translations.md](docs/translations.md)):
+
+* Wrap every string a user sees in `tr()` (or `QCoreApplication::translate()` outside a QObject), whole sentences with `%1` arguments, never joined from pieces. Keep NT's accelerators (`&File`) inside the string.
+* Counts use `tr("%n object(s)", nullptr, n)`. Add the English singular and plural to `translations/daytona_en.ts` (run the `update_translations` target), or English shows "1 object(s)".
+* Log messages, D-Bus errors and object names stay untranslated.
 
 ---
 

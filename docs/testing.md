@@ -184,6 +184,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Mouse Buttons, Motion and Touchpad, Keyboard Speed | Unit + E2E | `tst_inputoptions` (rc.xml block, settings, touchpad detection), `tst_mouseproperties`, `tst_keyboard`, `smoke_input_options`; their effect on real devices (no input devices in the headless session) is **assumed** |
 | Event sounds playing | Assumed | Needs a sound server |
 | Login greeter | Unit | `tst_greeter` with a scripted greetd; a real greetd login is **assumed** |
+| Translations: loading a catalog for the language, English plurals without one, Qt's own buttons | Unit | `tst_translations` with a test German catalog (Qt's part skipped without `qt6-translations-l10n`); the programs showing translated text is **assumed** (no translation ships yet) |
 | polkit agent (lxqt-policykit) prompts | Assumed | Third-party; started by autostart |
 | File manager, Find, My Computer, Recycle Bin | Assumed | PCManFM-Qt; Daytona only starts it |
 

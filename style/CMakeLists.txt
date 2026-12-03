@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Colour schemes and the colors.ini file, shared by the style, the shell
-# and the theme tool. Needs only Qt GUI.
+# and the theme tool, and loading translations. Needs only Qt GUI.
 add_library(daytona-colours STATIC
     colours.cpp
     colours.h
+    translations.cpp
+    translations.h
 )
 set_target_properties(daytona-colours PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(daytona-colours PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

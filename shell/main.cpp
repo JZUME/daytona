@@ -43,6 +43,7 @@
 #include "tasklist.h"
 #include "timedate.h"
 #include "toplevelmanager.h"
+#include "translations.h"
 #include "volumecontrol.h"
 #include "waylandcheck.h"
 #include "windowarranger.h"
@@ -222,6 +223,9 @@ int main(int argc, char *argv[])
     // The style also applies the colour scheme from colors.ini and follows
     // changes to it.
     QApplication::setStyle(new Daytona::Style);
+    // The user's language, where Daytona has a translation (and Qt's own
+    // standard buttons in it).
+    Daytona::installTranslations();
     QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     // Window and menu icons come from Daytona's icon theme (Chicago95's
     // system icons, installed with Daytona).
