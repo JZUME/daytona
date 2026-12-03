@@ -63,7 +63,8 @@ private:
 
 // The elements NT 4.0's Appearance tab let you change one at a time (its
 // Item list), limited to those whose colours or fonts Daytona applies
-// somewhere. Sizes are not offered: nothing applies them yet.
+// somewhere. Sizes are deliberately not offered (issue #66): metrics stay
+// fixed so that scaling (the Settings tab's Font Size) stays predictable.
 enum class AppearanceItem
 {
     ThreeDObjects,
