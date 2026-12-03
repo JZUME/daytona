@@ -53,7 +53,7 @@ void VolumeControl::Private::connect()
 {
     pa_proplist *properties = pa_proplist_new();
     pa_proplist_sets(properties, PA_PROP_APPLICATION_NAME, "Daytona");
-    pa_proplist_sets(properties, PA_PROP_APPLICATION_ID, "org.daytona.Shell");
+    pa_proplist_sets(properties, PA_PROP_APPLICATION_ID, "io.soupbowl.Daytona.Shell");
     pa_proplist_sets(properties, PA_PROP_APPLICATION_ICON_NAME, "multimedia-volume-control");
     context
         = pa_context_new_with_proplist(pa_glib_mainloop_get_api(mainloop), "Daytona", properties);

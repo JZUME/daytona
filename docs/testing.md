@@ -97,7 +97,7 @@ What was found when the existing tests were reviewed, and what was done about it
 | `smoke_rundialog` | Start > Run... runs a command line; a missing program gives the warning and keeps the dialog; Enter alone runs the last command again; the program gets an activation token (`XDG_ACTIVATION_TOKEN`, `DESKTOP_STARTUP_ID`). |
 | `smoke_input_options` | Mouse and Keyboard Properties' options in `daytona.ini` become a block in labwc's `rc.xml` (`daytona-shell --labwc-rc`); labwc starts and reconfigures with it without errors. |
 | `smoke_lock_crash` | A second lock request starts no second locker. If `daytona-lock` is killed, the taskbar never shows and a new locker takes over. If the shell exits, the lock holds. |
-| `smoke_shell_restart` | A crashed shell (SIGSEGV) is started again: the taskbar comes back, one shell owns `org.daytona.Shell`, the notification, tray and screen saver names again, and the crash and the shell's own messages are in its log file. |
+| `smoke_shell_restart` | A crashed shell (SIGSEGV) is started again: the taskbar comes back, one shell owns `io.soupbowl.Daytona.Shell`, the notification, tray and screen saver names again, and the crash and the shell's own messages are in its log file. |
 | `smoke_shell_give_up` | After 5 crashes within a minute the shell is not started again; a message names the log file, and Retry starts the shell. Takes about 30 seconds. |
 | `smoke_lock_password` | Keys typed at Workstation Locked do nothing, even the right password. A wrong password keeps the session locked. The right one unlocks it, and the session can be locked again. Real PAM, real password. |
 

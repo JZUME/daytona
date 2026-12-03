@@ -10,7 +10,7 @@ source "$(dirname "$0")/lib.sh"
 height=${DAYTONA_SCREENSHOT_SIZE#*x}
 taskbar=(512 $((height - 14)) '#c0c0c0')
 log="$XDG_STATE_HOME/daytona/daytona-shell.log"
-names=(org.daytona.Shell org.freedesktop.Notifications org.kde.StatusNotifierWatcher
+names=(io.soupbowl.Daytona.Shell org.freedesktop.Notifications org.kde.StatusNotifierWatcher
     org.freedesktop.ScreenSaver)
 
 # name_pid NAME: the PID of the program that owns the D-Bus name.

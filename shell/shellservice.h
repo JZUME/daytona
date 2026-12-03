@@ -8,17 +8,17 @@
 
 namespace Daytona {
 
-// The shell's session D-Bus service, org.daytona.Shell. Owning the name
+// The shell's session D-Bus service, io.soupbowl.Daytona.Shell. Owning the name
 // keeps the shell single-instance; other processes (such as labwc's Start
 // menu key binding) call its methods.
 class ShellService : public QObject, protected QDBusContext
 {
     Q_OBJECT
-    Q_CLASSINFO("D-Bus Interface", "org.daytona.Shell")
+    Q_CLASSINFO("D-Bus Interface", "io.soupbowl.Daytona.Shell")
 
 public:
-    static constexpr const char *ServiceName = "org.daytona.Shell";
-    static constexpr const char *ObjectPath = "/org/daytona/Shell";
+    static constexpr const char *ServiceName = "io.soupbowl.Daytona.Shell";
+    static constexpr const char *ObjectPath = "/io/soupbowl/Daytona/Shell";
 
     enum class Registration
     {

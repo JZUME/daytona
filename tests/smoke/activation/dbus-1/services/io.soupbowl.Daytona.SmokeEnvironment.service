@@ -3,5 +3,5 @@
 # environment it was started with to $SMOKE_ENVIRONMENT_FILE, then fails, so
 # the activation ends at once.
 [D-BUS Service]
-Name=org.daytona.SmokeEnvironment
+Name=io.soupbowl.Daytona.SmokeEnvironment
 Exec=/bin/sh -c 'env > "$SMOKE_ENVIRONMENT_FILE"; exit 1'
