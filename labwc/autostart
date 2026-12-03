@@ -6,6 +6,8 @@
 # Daytona theme, desktop name and GTK settings (XDG_CONFIG_DIRS) too: add
 # them to the activation environment, beside the variables labwc adds
 # itself, when labwc does (see daytona-session). The labwc shutdown file takes them out again.
+# GTK2_RC_FILES is left out: D-Bus could only set it empty at log off, and
+# GTK 2 then reads no gtkrc at all, ~/.gtkrc-2.0 included, in other desktops.
 case "$(echo "${LABWC_UPDATE_ACTIVATION_ENV:-}" | tr '[:upper:]' '[:lower:]')" in
 1 | true | yes | on)
     if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then

@@ -133,10 +133,13 @@ Architecture: all
 Multi-Arch: foreign
 Depends:
  ${misc:Depends},
+Recommends:
+ gtk2-engines-pixbuf,
 Description: Chicago95 GTK theme, icons and cursors for Daytona
  Chicago95 is a Windows 95 look for GTK, with matching icon and cursor
- themes. Daytona uses its icons and cursors throughout and applies its GTK 3
- theme, in the current Daytona colour scheme, to GTK 3 applications.
+ themes. Daytona uses its icons and cursors throughout, applies its GTK 3
+ theme, in the current Daytona colour scheme, to GTK 3 applications, and its
+ GTK 2 theme to GTK 2 applications.
  .
  This package contains the Chicago95 GTK 2/3 theme and the Chicago95 icon
  theme, as pinned by Daytona (system icons only: without icons that replace

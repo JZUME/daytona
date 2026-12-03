@@ -15,6 +15,9 @@ so GTK 3 and Qt 6 applications take the NT look.
 It also puts \fI~/.config/daytona/xdg\fR first in \fBXDG_CONFIG_DIRS\fR:
 Daytona keeps GTK's icon, cursor and sound theme settings there, so other
 desktops are not affected by them.
+\fBGTK2_RC_FILES\fR points at Daytona's GTK 2 settings (Chicago95's GTK 2
+theme and icons), so GTK 2 applications take the NT look too;
+\fI~/.gtkrc-2.0\fR is not read in the session.
 When IBus is installed and no other input method is set up, it unsets
 \fBGTK_IM_MODULE\fR and \fBQT_IM_MODULE\fR and starts IBus the Wayland way,
 if an input method is chosen in IBus Preferences.
