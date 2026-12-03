@@ -397,7 +397,7 @@ private Q_SLOTS:
         dialog.findChildren<QCheckBox *>().at(4)->setChecked(false); // Lock
         dialog.accept();
         QVERIFY(!settings.taskbarLocked());
-        QCOMPARE(dialog.findChildren<QCheckBox *>().size(), 5);
+        QCOMPARE(dialog.findChildren<QCheckBox *>().size(), 6);
     }
 
     void lockedTaskbarDoesNotMove()

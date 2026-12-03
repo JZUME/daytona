@@ -4,6 +4,7 @@
 
 #include "clock.h"
 #include "notificationarea.h"
+#include "quicklaunch.h"
 #include "startbutton.h"
 #include "taskbarplacement.h"
 #include "tasklist.h"
@@ -37,6 +38,10 @@ Taskbar::Taskbar(QWidget *parent)
     m_layout->setSpacing(4);
     m_startButton = new StartButton(this);
     m_layout->addWidget(m_startButton, 0, Qt::AlignLeft | Qt::AlignTop);
+    m_quickLaunch = new QuickLaunch(this);
+    m_quickLaunch->hide();
+    connect(m_quickLaunch, &QuickLaunch::showDesktopRequested, this, &Taskbar::toggleShowDesktop);
+    m_layout->addWidget(m_quickLaunch);
     m_taskList = new TaskList(this);
     // A drag over a window button shows an auto-hidden taskbar too.
     connect(m_taskList, &TaskList::dragHoverChanged, this, [this](bool hovering) {
@@ -54,6 +59,18 @@ Taskbar::Taskbar(QWidget *parent)
     // is left out: Daytona has none. Undo items appear only when there is
     // something to undo, as in NT.
     m_menu = new QMenu(this);
+    // Windows 2000's Toolbars submenu, with its one toolbar Daytona has.
+    QMenu *toolbars = m_menu->addMenu(tr("&Toolbars"));
+    toolbars->setObjectName(QStringLiteral("toolbars"));
+    m_quickLaunchAction = toolbars->addAction(tr("&Quick Launch"));
+    m_quickLaunchAction->setObjectName(QStringLiteral("quickLaunch"));
+    m_quickLaunchAction->setCheckable(true);
+    connect(m_quickLaunchAction, &QAction::toggled, this, [this](bool show) {
+        setShowQuickLaunch(show);
+        if (m_settings)
+            m_settings->setShowQuickLaunch(show);
+    });
+    m_menu->addSeparator();
     m_cascadeAction = m_menu->addAction(tr("&Cascade Windows"));
     m_cascadeAction->setObjectName(QStringLiteral("cascade"));
     m_tileHorizontallyAction = m_menu->addAction(tr("Tile Windows &Horizontally"));
@@ -78,14 +95,7 @@ Taskbar::Taskbar(QWidget *parent)
         if (m_arranger)
             m_arranger->tileVertically();
     });
-    connect(m_minimizeAllAction, &QAction::triggered, this, [this] {
-        if (!m_arranger)
-            return;
-        if (m_arranger->undo() == WindowArranger::Undo::MinimizeAll)
-            m_arranger->undoLast();
-        else
-            m_arranger->minimizeAll();
-    });
+    connect(m_minimizeAllAction, &QAction::triggered, this, &Taskbar::toggleShowDesktop);
     connect(m_undoArrangeAction, &QAction::triggered, this, [this] {
         if (m_arranger)
             m_arranger->undoLast();
@@ -111,7 +121,7 @@ Taskbar::Taskbar(QWidget *parent)
             return;
         const bool keep = QApplication::activePopupWidget() || (m_keepShown && m_keepShown())
             || underMouse() || m_dragging || m_resizing || m_dragOver
-            || m_taskList->isDragHovering();
+            || m_taskList->isDragHovering() || m_quickLaunch->isDragHovering();
         if (keep) {
             m_hideTimer->start(); // check again shortly
             return;
@@ -143,6 +153,8 @@ void Taskbar::setSettings(Settings *settings)
     setShowClock(settings->showClock());
     setEdge(settings->taskbarEdge());
     m_startButton->setUseSystemLogo(settings->systemStartLogo());
+    m_quickLaunch->setSettings(settings);
+    setShowQuickLaunch(settings->showQuickLaunch());
     // Taskbar Properties (or daytona.ini edited by hand) take effect at once.
     connect(settings, &Settings::changed, this, [this](const QString &key) {
         if (!m_settings)
@@ -153,6 +165,8 @@ void Taskbar::setSettings(Settings *settings)
             setAutoHide(m_settings->taskbarAutoHide());
         if (key.isEmpty() || key == QLatin1String("Taskbar/ShowClock"))
             setShowClock(m_settings->showClock());
+        if (key.isEmpty() || key == QLatin1String("Taskbar/QuickLaunch"))
+            setShowQuickLaunch(m_settings->showQuickLaunch());
         if (key.isEmpty() || key == QLatin1String("Taskbar/Locked"))
             setLocked(m_settings->taskbarLocked());
         if (key.isEmpty() || key == QLatin1String("Appearance/SystemStartLogo"))
@@ -161,6 +175,31 @@ void Taskbar::setSettings(Settings *settings)
             && m_settings->taskbarEdge() != m_edge && !m_dragging)
             setEdge(m_settings->taskbarEdge());
     });
+}
+
+void Taskbar::toggleShowDesktop()
+{
+    if (!m_arranger)
+        return;
+    if (m_arranger->undo() == WindowArranger::Undo::MinimizeAll)
+        m_arranger->undoLast();
+    else
+        m_arranger->minimizeAll();
+}
+
+void Taskbar::setShowQuickLaunch(bool show)
+{
+    if (show && m_quickLaunch->folder().isEmpty()) {
+        const QString folder = QuickLaunch::defaultFolder();
+        QuickLaunch::seedFolder(folder);
+        m_quickLaunch->setFolder(folder);
+    }
+    m_quickLaunchShown = show;
+    if (m_quickLaunchAction->isChecked() != show) {
+        const QSignalBlocker blocker(m_quickLaunchAction);
+        m_quickLaunchAction->setChecked(show);
+    }
+    m_quickLaunch->setVisible(show && !isCollapsed());
 }
 
 void Taskbar::setArranger(WindowArranger *arranger)
@@ -196,6 +235,7 @@ void Taskbar::setLocked(bool locked)
     m_resizing = m_resizing && !locked;
     if (locked)
         unsetCursor();
+    m_quickLaunch->setLocked(locked);
     if (m_lockAction->isChecked() != locked)
         m_lockAction->setChecked(locked);
     if (m_settings)
@@ -320,6 +360,7 @@ void Taskbar::applyThickness()
     for (QWidget *child : { static_cast<QWidget *>(m_startButton),
              static_cast<QWidget *>(m_taskList), static_cast<QWidget *>(m_notificationArea) })
         child->setVisible(!isCollapsed());
+    m_quickLaunch->setVisible(m_quickLaunchShown && !isCollapsed());
     m_taskList->setRows(vertical ? 1 : m_rows);
     setMinimumSize(0, 0);
     setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
@@ -378,6 +419,8 @@ void Taskbar::setEdge(TaskbarEdge edge)
         break;
     }
     m_taskList->setVertical(vertical);
+    m_quickLaunch->setVertical(vertical);
+    m_layout->setAlignment(m_quickLaunch, vertical ? Qt::Alignment() : Qt::AlignTop);
     // Several rows tall, the notification area stays in the first row.
     m_layout->setAlignment(m_notificationArea, vertical ? Qt::Alignment() : Qt::AlignTop);
     applyThickness();

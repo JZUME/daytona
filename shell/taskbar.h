@@ -15,6 +15,7 @@ class QTimer;
 namespace Daytona {
 
 class NotificationArea;
+class QuickLaunch;
 class StartButton;
 class TaskList;
 class WindowArranger;
@@ -65,6 +66,13 @@ public:
     bool isAutoHide() const { return m_autoHide; }
     bool isCollapsed() const { return m_autoHide && m_collapsed; }
     void setShowClock(bool show);
+    // Windows 2000's Quick Launch toolbar, off by default. Shown the first
+    // time, its folder is made with a few shortcuts in it.
+    void setShowQuickLaunch(bool show);
+    bool isQuickLaunchShown() const { return m_quickLaunchShown; }
+    // Minimise every window, or bring back the ones this minimised (the
+    // Quick Launch toolbar's Show Desktop, and Minimize All Windows).
+    void toggleShowDesktop();
     // While this returns true an auto-hidden taskbar stays shown, e.g. while
     // the Start menu is open. Popup menus always keep it shown.
     void setKeepShown(std::function<bool()> keepShown) { m_keepShown = std::move(keepShown); }
@@ -85,6 +93,7 @@ public:
     StartButton *startButton() const { return m_startButton; }
     NotificationArea *notificationArea() const { return m_notificationArea; }
     TaskList *taskList() const { return m_taskList; }
+    QuickLaunch *quickLaunch() const { return m_quickLaunch; }
 
 Q_SIGNALS:
     void edgeChanged(Daytona::TaskbarEdge edge);
@@ -126,6 +135,7 @@ private:
     QBoxLayout *m_layout;
     QMenu *m_menu;
     QAction *m_lockAction;
+    QAction *m_quickLaunchAction;
     QAction *m_cascadeAction;
     QAction *m_tileHorizontallyAction;
     QAction *m_tileVerticallyAction;
@@ -135,6 +145,8 @@ private:
     StartButton *m_startButton;
     NotificationArea *m_notificationArea;
     TaskList *m_taskList;
+    QuickLaunch *m_quickLaunch;
+    bool m_quickLaunchShown = false;
 };
 
 } // namespace Daytona

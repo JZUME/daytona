@@ -25,6 +25,7 @@ TaskbarOptions TaskbarOptions::fromSettings(const Settings &settings)
     o.smallIcons = settings.smallStartMenuIcons();
     o.showClock = settings.showClock();
     o.locked = settings.taskbarLocked();
+    o.quickLaunch = settings.showQuickLaunch();
     return o;
 }
 
@@ -35,6 +36,7 @@ void TaskbarOptions::save(Settings *settings) const
     settings->setSmallStartMenuIcons(smallIcons);
     settings->setShowClock(showClock);
     settings->setTaskbarLocked(locked);
+    settings->setShowQuickLaunch(quickLaunch);
 }
 
 TaskbarPreview::TaskbarPreview(QWidget *parent)
@@ -96,6 +98,14 @@ void TaskbarPreview::paintEvent(QPaintEvent *)
         painter.setPen(pal.color(QPalette::ButtonText));
         painter.drawText(start, Qt::AlignCenter, tr("Start"));
         painter.setFont(font());
+        // Quick Launch: two small icons after the Start button.
+        if (m_options.quickLaunch) {
+            const char *quick[] = { "user-desktop", "system-file-manager" };
+            for (int i = 0; i < 2; ++i) {
+                const QRect icon(start.right() + 4 + i * 14, bar.top() + 5, 12, 12);
+                QIcon::fromTheme(QLatin1String(quick[i])).paint(&painter, icon);
+            }
+        }
         if (m_options.showClock) {
             const QString time = QLocale()
                                      .toString(QTime(12, 45), QLocale::ShortFormat)
@@ -144,12 +154,15 @@ TaskbarPropertiesDialog::TaskbarPropertiesDialog(Settings *settings, QWidget *pa
     m_smallIcons = new QCheckBox(tr("Show s&mall icons in Start menu"), page);
     m_showClock = new QCheckBox(tr("Show &Clock"), page);
     m_locked = new QCheckBox(tr("&Lock the taskbar"), page);
+    m_quickLaunch = new QCheckBox(tr("Show &Quick Launch"), page);
+    m_quickLaunch->setObjectName(QStringLiteral("quickLaunch"));
 
     auto *pageLayout = new QVBoxLayout(page);
     pageLayout->setContentsMargins(8, 8, 8, 8);
     pageLayout->addWidget(m_preview, 0, Qt::AlignHCenter);
     pageLayout->addSpacing(6);
-    for (QCheckBox *box : { m_onTop, m_autoHide, m_smallIcons, m_showClock, m_locked }) {
+    for (QCheckBox *box :
+        { m_onTop, m_autoHide, m_smallIcons, m_showClock, m_locked, m_quickLaunch }) {
         pageLayout->addWidget(box);
         connect(box, &QCheckBox::toggled, this, &TaskbarPropertiesDialog::optionsChanged);
     }
@@ -184,12 +197,13 @@ void TaskbarPropertiesDialog::prepare()
     const TaskbarOptions o
         = m_settings ? TaskbarOptions::fromSettings(*m_settings) : TaskbarOptions();
     const QSignalBlocker b1(m_onTop), b2(m_autoHide), b3(m_smallIcons), b4(m_showClock),
-        b5(m_locked);
+        b5(m_locked), b6(m_quickLaunch);
     m_onTop->setChecked(o.alwaysOnTop);
     m_autoHide->setChecked(o.autoHide);
     m_smallIcons->setChecked(o.smallIcons);
     m_showClock->setChecked(o.showClock);
     m_locked->setChecked(o.locked);
+    m_quickLaunch->setChecked(o.quickLaunch);
     m_preview->setOptions(o);
     m_apply->setEnabled(false);
 }
@@ -202,6 +216,7 @@ TaskbarOptions TaskbarPropertiesDialog::options() const
     o.smallIcons = m_smallIcons->isChecked();
     o.showClock = m_showClock->isChecked();
     o.locked = m_locked->isChecked();
+    o.quickLaunch = m_quickLaunch->isChecked();
     return o;
 }
 

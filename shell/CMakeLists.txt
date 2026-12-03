@@ -125,7 +125,9 @@ add_library(daytona-shell-core STATIC
     volumeicon.h
     volumepopup.cpp
     volumepopup.h
+    quicklaunch.cpp
     taskbar.cpp
+    quicklaunch.h
     taskbar.h
     taskbarplacement.cpp
     taskbarplacement.h
