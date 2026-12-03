@@ -17,6 +17,7 @@
 #include "outputscale.h"
 #include "scale.h"
 #include "sessions.h"
+#include "translations.h"
 
 #include <LayerShellQt/Window>
 #include <QApplication>
@@ -88,6 +89,9 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(DAYTONA_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
     QApplication::setStyle(new Daytona::Style);
+    // The system's language (the greeter runs before anyone logs on),
+    // where Daytona has a translation, and Qt's standard buttons in it.
+    Daytona::installTranslations();
     QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QIcon::setThemeName(QStringLiteral("Daytona"));
 

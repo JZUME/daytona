@@ -12,6 +12,7 @@
 #include "daytonastyle.h"
 #include "lockui.h"
 #include "sessionlock.h"
+#include "translations.h"
 
 #include <QApplication>
 #include <QFutureWatcher>
@@ -72,6 +73,9 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(DAYTONA_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
     QApplication::setStyle(new Daytona::Style);
+    // The user's language, where Daytona has a translation (and Qt's own
+    // standard buttons in it).
+    Daytona::installTranslations();
     QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QIcon::setThemeName(QStringLiteral("Daytona"));
 

@@ -236,6 +236,7 @@ Daytona targets Debian 13 (trixie). Install the build dependencies:
 
 ```bash
 sudo apt install build-essential cmake ninja-build pkgconf qt6-base-dev qt6-base-private-dev \
+    qt6-tools-dev qt6-l10n-tools \
     liblayershellqtinterface-dev libwayland-dev libwayland-bin wayland-protocols \
     qt6-wayland-dev qt6-wayland-dev-tools qt6-wayland-private-dev qt6-svg-plugins \
     libpulse-dev libcanberra-dev libpam0g-dev libxcb1-dev libxcb-composite0-dev \
