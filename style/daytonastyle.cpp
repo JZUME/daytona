@@ -509,6 +509,35 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
     QProxyStyle::drawControl(element, option, painter, widget);
 }
 
+void Style::drawComplexControl(ComplexControl control, const QStyleOptionComplex *option,
+    QPainter *painter, const QWidget *widget) const
+{
+    if (control == CC_ComboBox) {
+        if (const auto *combo = qstyleoption_cast<const QStyleOptionComboBox *>(option)) {
+            // NT: every combo box field, editable or not, is the window
+            // colour inside a sunken edge, and button face when disabled.
+            // The windows style fills it with button face, which also showed
+            // as a 1 pixel ring round an editable combo's line edit (inset 3
+            // pixels inside a 2 pixel edge).
+            if (combo->subControls & SC_ComboBoxFrame) {
+                const QBrush field = (combo->state & State_Enabled) ? combo->palette.base()
+                                                                    : combo->palette.button();
+                if (combo->frame) {
+                    painter->fillRect(combo->rect.adjusted(2, 2, -2, -2), field);
+                    Bevel::sunken(painter, combo->rect, combo->palette);
+                } else {
+                    painter->fillRect(combo->rect, field);
+                }
+            }
+            QStyleOptionComboBox rest = *combo;
+            rest.subControls &= ~SC_ComboBoxFrame;
+            QProxyStyle::drawComplexControl(control, &rest, painter, widget);
+            return;
+        }
+    }
+    QProxyStyle::drawComplexControl(control, option, painter, widget);
+}
+
 void Style::drawItemText(QPainter *painter, const QRect &rect, int flags, const QPalette &palette,
     bool enabled, const QString &text, QPalette::ColorRole textRole) const
 {
