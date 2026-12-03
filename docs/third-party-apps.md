@@ -60,6 +60,25 @@ Known limits:
 - **No Qt Quick / QML.** Qt Quick Controls do not use widget styles, so QML
   applications keep their own look.
 
+### LibreOffice
+
+LibreOffice chooses its interface (VCL plugin) from the desktop name. It
+knows KDE Plasma and LXQt; for any other desktop, Daytona included, it
+prefers GTK 3, so with both `libreoffice-gtk3` and `libreoffice-qt6`
+installed it would open with GTK 3. `daytona-session` sets
+
+```bash
+export SAL_USE_VCLPLUGIN=qt6
+```
+
+so LibreOffice uses its Qt 6 interface, which takes the Daytona style and
+colours. Install `libreoffice-qt6` for this. Without it, LibreOffice cannot
+load the Qt 6 interface and falls back to its usual choice (GTK 3, else its
+own X11 one). A value already set before the session starts is kept, so
+`SAL_USE_VCLPLUGIN=gtk3` (or `kf6`) in the login environment still wins.
+For one run, `SAL_USE_VCLPLUGIN=gtk3 libreoffice` overrides it. Help >
+About shows the interface in use ("VCL: qt6").
+
 ## Qt 5
 
 Qt 5 cannot load Qt 6 plugins. A Qt 5 application in the session sees
@@ -220,7 +239,7 @@ without the Daytona theme.
 labwc adds `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP`, `DISPLAY`, the cursor
 variables, `XDG_SESSION_TYPE`, `LABWC_PID` and `LABWC_VER` to both
 activation environments when it starts. Daytona's labwc `autostart` file adds
-`QT_STYLE_OVERRIDE`, `XDG_SESSION_DESKTOP` and `XDG_CONFIG_DIRS` (which starts
+`QT_STYLE_OVERRIDE`, `SAL_USE_VCLPLUGIN`, `XDG_SESSION_DESKTOP` and `XDG_CONFIG_DIRS` (which starts
 with Daytona's own GTK `settings.ini` directory), so these programs take
 Daytona's icons, cursors and Qt style like the rest of the session.
 
