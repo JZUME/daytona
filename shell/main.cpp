@@ -16,6 +16,7 @@
 #include "gtktheme.h"
 #include "inputlocaleicon.h"
 #include "inputlocales.h"
+#include "inputoptions.h"
 #include "keyboardproperties.h"
 #include "mouseproperties.h"
 #include "notificationarea.h"
@@ -180,8 +181,9 @@ int main(int argc, char *argv[])
             ? 0
             : 1;
     }
-    // the Effects tab's "Show window contents while dragging", in the rc.xml that
-    // daytona-session links into labwc's configuration directory.
+    // the Effects tab's "Show window contents while dragging" and Mouse and
+    // Keyboard Properties' options, in the rc.xml that daytona-session links
+    // into labwc's configuration directory.
     if (const int index = argumentIndex(argc, argv, "--labwc-rc")) {
         QCoreApplication app(argc, argv);
         if (index + 1 >= argc)
@@ -189,8 +191,8 @@ int main(int argc, char *argv[])
         migrateSettings();
         const Daytona::Settings settings(Daytona::Settings::defaultFilePath());
         QString error;
-        if (!Daytona::writeLabwcRc(
-                QString::fromLocal8Bit(argv[index + 1]), settings.dragFullWindows(), &error)) {
+        if (!Daytona::writeLabwcRc(QString::fromLocal8Bit(argv[index + 1]),
+                settings.dragFullWindows(), settings.inputOptions(), &error)) {
             std::fprintf(stderr, "%s\n", qPrintable(error));
             return 1;
         }
@@ -542,6 +544,15 @@ int main(int argc, char *argv[])
     // Mouse Properties, from Start > Settings > Mouse... and the Control
     // Panel.
     Daytona::MousePropertiesDialog mouseProperties(&settings);
+    // The Buttons, Motion and Touchpad tabs and Keyboard Properties' Speed
+    // tab apply at once: labwc's rc.xml, GTK's and Qt's settings.
+    const auto applyInput = [&settings] {
+        QString error;
+        if (!Daytona::applyInputOptions(settings, &error))
+            qWarning("Mouse and keyboard settings not applied now: %s", qPrintable(error));
+    };
+    QObject::connect(&mouseProperties, &Daytona::MousePropertiesDialog::inputApplied,
+        &mouseProperties, applyInput);
     const auto showMouseProperties = [&mouseProperties] {
         mouseProperties.prepare();
         mouseProperties.show();
@@ -556,6 +567,8 @@ int main(int argc, char *argv[])
     Daytona::KeyboardPropertiesDialog keyboardProperties(&settings);
     QObject::connect(&keyboardProperties, &Daytona::KeyboardPropertiesDialog::applied,
         &inputLocales, &Daytona::InputLocales::reload);
+    QObject::connect(&keyboardProperties, &Daytona::KeyboardPropertiesDialog::inputApplied,
+        &keyboardProperties, applyInput);
     const auto showKeyboardProperties = [&keyboardProperties] {
         keyboardProperties.prepare();
         keyboardProperties.show();

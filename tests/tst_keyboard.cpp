@@ -15,6 +15,8 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalSpy>
+#include <QSlider>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTreeWidget>
@@ -254,6 +256,56 @@ private Q_SLOTS:
         dialog.prepare();
         QCOMPARE(dialog.locales().size(), 2);
         QVERIFY(dialog.hotkeyButton(LayoutHotkey::CtrlShift)->isChecked());
+    }
+
+    void speedTab()
+    {
+        Settings settings(m_dir.filePath(QStringLiteral("speed.ini")));
+        KeyboardPropertiesDialog dialog(&settings);
+        dialog.setSystemKeyboardFile(writeFile(QStringLiteral("speed-keyboard"), "XKBLAYOUT=gb\n"));
+        dialog.prepare();
+        QSignalSpy applied(&dialog, &KeyboardPropertiesDialog::applied);
+        QSignalSpy inputApplied(&dialog, &KeyboardPropertiesDialog::inputApplied);
+        // NT's order.
+        QCOMPARE(dialog.tabs()->tabText(0), QStringLiteral("Speed"));
+        QCOMPARE(dialog.tabs()->tabText(1), QStringLiteral("Input Locales"));
+        // labwc's defaults until chosen.
+        QCOMPARE(KeyboardPropertiesDialog::repeatDelay(dialog.repeatDelaySlider()->value()), 500);
+        QCOMPARE(dialog.repeatRateSlider()->value(), 25);
+        QVERIFY(!dialog.applyButton()->isEnabled());
+
+        dialog.repeatRateSlider()->setValue(10);
+        dialog.blinkSlider()->setValue(0); // None
+        QVERIFY(dialog.applyButton()->isEnabled());
+        dialog.apply();
+        QCOMPARE(inputApplied.count(), 1);
+        // The input locales were not touched, so they are not saved.
+        QCOMPARE(applied.count(), 0);
+        QVERIFY(settings.keyboardLayouts().isEmpty());
+        InputOptions expected;
+        expected.repeatRate = 10;
+        expected.cursorBlinkTime = 0;
+        QCOMPARE(settings.inputOptions(), expected);
+
+        dialog.repeatDelaySlider()->setValue(0); // Long
+        dialog.accept();
+        QCOMPARE(settings.inputOptions().repeatDelay, std::optional<int>(1000));
+    }
+
+    void speedSliders()
+    {
+        QCOMPARE(KeyboardPropertiesDialog::repeatDelay(0), 1000);
+        QCOMPARE(KeyboardPropertiesDialog::repeatDelay(3), 250);
+        QCOMPARE(KeyboardPropertiesDialog::repeatDelayPosition(600), 2); // labwc's 600: 500
+        QCOMPARE(KeyboardPropertiesDialog::cursorBlinkTime(0), 0);
+        QCOMPARE(KeyboardPropertiesDialog::cursorBlinkTime(1), 2000);
+        QCOMPARE(KeyboardPropertiesDialog::cursorBlinkTime(10), 200);
+        QCOMPARE(KeyboardPropertiesDialog::cursorBlinkPosition(0), 0);
+        QCOMPARE(KeyboardPropertiesDialog::cursorBlinkPosition(1060), 6);
+        for (int position = 0; position <= 10; ++position)
+            QCOMPARE(KeyboardPropertiesDialog::cursorBlinkPosition(
+                         KeyboardPropertiesDialog::cursorBlinkTime(position)),
+                position);
     }
 
     void addDialog()

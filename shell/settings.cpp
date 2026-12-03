@@ -44,6 +44,19 @@ namespace {
     // Read by daytona-session too, which sets the cursor size from it.
     const QString KeyPointerScheme = QStringLiteral("Mouse/PointerScheme");
     const QString KeyKeyboardLayouts = QStringLiteral("Keyboard/Layouts");
+    // Mouse and Keyboard Properties' options (InputOptions), read by
+    // daytona-session too; the double-click and cursor blink times also by
+    // the daytona style (style/daytonastyle.cpp).
+    const QString KeyLeftHanded = QStringLiteral("Mouse/LeftHanded");
+    const QString KeyDoubleClickTime = QStringLiteral("Mouse/DoubleClickTime");
+    const QString KeyPointerSpeed = QStringLiteral("Mouse/PointerSpeed");
+    const QString KeyEnhancePrecision = QStringLiteral("Mouse/EnhancePointerPrecision");
+    const QString KeyTapToClick = QStringLiteral("Mouse/TouchpadTap");
+    const QString KeyNaturalScroll = QStringLiteral("Mouse/TouchpadNaturalScroll");
+    const QString KeyDisableWhileTyping = QStringLiteral("Mouse/TouchpadDisableWhileTyping");
+    const QString KeyRepeatDelay = QStringLiteral("Keyboard/RepeatDelay");
+    const QString KeyRepeatRate = QStringLiteral("Keyboard/RepeatRate");
+    const QString KeyCursorBlinkTime = QStringLiteral("Keyboard/CursorBlinkTime");
     const QString KeyLayoutHotkey = QStringLiteral("Keyboard/Hotkey");
 
     const QString DefaultScheme = QStringLiteral("Daytona Classic");
@@ -408,6 +421,82 @@ void Settings::setPointerScheme(PointerScheme scheme)
         scheme == PointerScheme::Large            ? QStringLiteral("large")
             : scheme == PointerScheme::ExtraLarge ? QStringLiteral("extralarge")
                                                   : QStringLiteral("standard"));
+}
+
+InputOptions Settings::inputOptions() const
+{
+    auto boolean = [this](const QString &key) -> std::optional<bool> {
+        if (!m_settings.contains(key))
+            return std::nullopt;
+        const QString text = m_settings.value(key).toString().trimmed().toLower();
+        if (text == QLatin1String("true") || text == QLatin1String("1"))
+            return true;
+        if (text == QLatin1String("false") || text == QLatin1String("0"))
+            return false;
+        qCWarning(lcSettings) << "Invalid value for" << key << "- ignored";
+        return std::nullopt;
+    };
+    auto integer = [this](const QString &key, int min, int max) -> std::optional<int> {
+        if (!m_settings.contains(key))
+            return std::nullopt;
+        bool ok = false;
+        const int value = m_settings.value(key).toString().trimmed().toInt(&ok);
+        if (ok && value >= min && value <= max)
+            return value;
+        qCWarning(lcSettings) << "Invalid value for" << key << "- ignored";
+        return std::nullopt;
+    };
+    InputOptions options;
+    options.leftHanded = boolean(KeyLeftHanded);
+    options.doubleClickTime = integer(
+        KeyDoubleClickTime, InputOptions::MinDoubleClickTime, InputOptions::MaxDoubleClickTime);
+    if (m_settings.contains(KeyPointerSpeed)) {
+        bool ok = false;
+        const double speed = m_settings.value(KeyPointerSpeed).toString().trimmed().toDouble(&ok);
+        if (ok && speed >= -1.0 && speed <= 1.0)
+            options.pointerSpeed = speed;
+        else
+            qCWarning(lcSettings) << "Invalid value for" << KeyPointerSpeed << "- ignored";
+    }
+    options.enhancePrecision = boolean(KeyEnhancePrecision);
+    options.tapToClick = boolean(KeyTapToClick);
+    options.naturalScroll = boolean(KeyNaturalScroll);
+    options.disableWhileTyping = boolean(KeyDisableWhileTyping);
+    options.repeatDelay
+        = integer(KeyRepeatDelay, InputOptions::MinRepeatDelay, InputOptions::MaxRepeatDelay);
+    options.repeatRate
+        = integer(KeyRepeatRate, InputOptions::MinRepeatRate, InputOptions::MaxRepeatRate);
+    // 0 is None; otherwise within NT's slider.
+    std::optional<int> blink = integer(KeyCursorBlinkTime, 0, InputOptions::MaxCursorBlinkTime);
+    if (blink && *blink != 0 && *blink < InputOptions::MinCursorBlinkTime) {
+        qCWarning(lcSettings) << "Invalid value for" << KeyCursorBlinkTime << "- ignored";
+        blink.reset();
+    }
+    options.cursorBlinkTime = blink;
+    return options;
+}
+
+void Settings::setInputOptions(const InputOptions &options)
+{
+    auto put = [this](const QString &key, const auto &value) {
+        if (value) {
+            write(key, *value);
+        } else if (m_settings.contains(key)) {
+            m_settings.remove(key);
+            m_settings.sync();
+            Q_EMIT changed(key);
+        }
+    };
+    put(KeyLeftHanded, options.leftHanded);
+    put(KeyDoubleClickTime, options.doubleClickTime);
+    put(KeyPointerSpeed, options.pointerSpeed);
+    put(KeyEnhancePrecision, options.enhancePrecision);
+    put(KeyTapToClick, options.tapToClick);
+    put(KeyNaturalScroll, options.naturalScroll);
+    put(KeyDisableWhileTyping, options.disableWhileTyping);
+    put(KeyRepeatDelay, options.repeatDelay);
+    put(KeyRepeatRate, options.repeatRate);
+    put(KeyCursorBlinkTime, options.cursorBlinkTime);
 }
 
 QStringList Settings::keyboardLayouts() const

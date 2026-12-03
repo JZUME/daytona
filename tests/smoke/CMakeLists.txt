@@ -183,6 +183,8 @@ if(WLRCTL_EXECUTABLE)
     # states, and the Run dialog driven by mouse and keyboard.
     daytona_add_smoke_test(smoke_taskbar_click smoke_taskbar_click.sh)
     daytona_add_smoke_test(smoke_rundialog smoke_rundialog.sh)
+# Mouse and Keyboard Properties' options in labwc's rc.xml.
+daytona_add_smoke_test(smoke_input_options smoke_input_options.sh)
     # labwc's key bindings for the shell, pressed on a virtual keyboard.
     daytona_add_smoke_test(smoke_keybindings smoke_keybindings.sh)
     # Pressed caption buttons come from Daytona's labwc patch.

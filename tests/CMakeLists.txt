@@ -6,6 +6,7 @@ function(daytona_add_test name)
 endfunction()
 
 daytona_add_test(tst_settings daytona-shell-core)
+daytona_add_test(tst_inputoptions daytona-shell-core)
 daytona_add_test(tst_toplevellist daytona-shell-core)
 daytona_add_test(tst_printscreen daytona-shell-core)
 daytona_add_test(tst_tasklayout daytona-shell-core)

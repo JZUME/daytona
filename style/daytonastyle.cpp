@@ -13,7 +13,10 @@
 #include <QIcon>
 #include <QMenu>
 #include <QPainter>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QStyleFactory>
+#include <QStyleHints>
 #include <QStyleOption>
 
 namespace Daytona {
@@ -151,6 +154,20 @@ void Style::polish(QApplication *application)
     const QString theme = QIcon::themeName();
     if (theme.isEmpty() || theme == QLatin1String("hicolor"))
         QIcon::setThemeName(QStringLiteral("Daytona"));
+    // Mouse Properties' double-click speed and Keyboard Properties' cursor
+    // blink rate, from daytona.ini ([Mouse] DoubleClickTime, [Keyboard]
+    // CursorBlinkTime, see shell/inputoptions.h), when they were chosen.
+    const QSettings settings(
+        QDir(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation))
+            .filePath(QStringLiteral("daytona/daytona.ini")),
+        QSettings::IniFormat);
+    bool ok = false;
+    const int doubleClick = settings.value(QStringLiteral("Mouse/DoubleClickTime")).toInt(&ok);
+    if (ok && doubleClick >= 100 && doubleClick <= 900)
+        application->styleHints()->setMouseDoubleClickInterval(doubleClick);
+    const int blink = settings.value(QStringLiteral("Keyboard/CursorBlinkTime")).toInt(&ok);
+    if (ok && (blink == 0 || (blink >= 200 && blink <= 2000)))
+        application->styleHints()->setCursorFlashTime(blink);
     // NT menus, tooltips and combo box lists appear instantly.
     for (Qt::UIEffect effect : { Qt::UI_AnimateMenu, Qt::UI_FadeMenu, Qt::UI_AnimateCombo,
              Qt::UI_AnimateTooltip, Qt::UI_FadeTooltip, Qt::UI_AnimateToolBox }) {

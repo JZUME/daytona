@@ -54,7 +54,8 @@ QByteArray labwcRcXml(const QByteArray &rc, bool dragFullWindows)
     return result;
 }
 
-bool writeLabwcRc(const QString &dir, bool dragFullWindows, QString *error)
+bool writeLabwcRc(
+    const QString &dir, bool dragFullWindows, const InputOptions &input, QString *error)
 {
     if (dir.isEmpty()) {
         if (error)
@@ -70,7 +71,7 @@ bool writeLabwcRc(const QString &dir, bool dragFullWindows, QString *error)
     }
     const QByteArray rc = current.readAll();
     current.close();
-    const QByteArray wanted = labwcRcXml(rc, dragFullWindows);
+    const QByteArray wanted = labwcRcWithInput(labwcRcXml(rc, dragFullWindows), input);
     if (wanted == rc)
         return true;
     return writeFile(path, wanted, error);
