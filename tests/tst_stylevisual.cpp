@@ -193,6 +193,15 @@ QList<Row> rows()
                      o.activeSubControls = (s & S::State_Sunken) ? S::SC_ComboBoxArrow : S::SC_None;
                      st->drawComplexControl(S::CC_ComboBox, &o, p, w);
                  } });
+    list.append(
+        { "combobox-editable", [](S *st, QPainter *p, const QWidget *w, QRect r, S::State s) {
+             // The line edit is a child widget; this is what shows round it.
+             auto o = option<QStyleOptionComboBox>(w, r.adjusted(2, 13, -2, -13), s);
+             o.editable = true;
+             o.subControls = S::SC_All;
+             o.activeSubControls = (s & S::State_Sunken) ? S::SC_ComboBoxArrow : S::SC_None;
+             st->drawComplexControl(S::CC_ComboBox, &o, p, w);
+         } });
     list.append({ "spinbox", [](S *st, QPainter *p, const QWidget *w, QRect r, S::State s) {
                      auto o = option<QStyleOptionSpinBox>(w, r.adjusted(2, 13, -2, -13), s);
                      o.subControls = S::SC_All;
