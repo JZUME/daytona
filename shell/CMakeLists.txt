@@ -47,6 +47,8 @@ add_library(daytona-shell-core STATIC
     inputlocaleicon.h
     inputlocales.cpp
     inputlocales.h
+    inputoptions.cpp
+    inputoptions.h
     keyboardlayout.cpp
     keyboardlayout.h
     keyboardproperties.cpp

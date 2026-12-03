@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "inputoptions.h"
 #include "keyboardlayout.h"
 #include "screenmode.h"
 #include "xcursor.h"
@@ -100,6 +101,15 @@ public:
     // size from it at log on (large: 64, extralarge: 96, else 32).
     PointerScheme pointerScheme() const;
     void setPointerScheme(PointerScheme scheme);
+
+    // Mouse Properties' Buttons, Motion and Touchpad tabs and Keyboard
+    // Properties' Speed tab ([Mouse] and [Keyboard]; see inputoptions.h). A
+    // key that is missing or invalid is left empty. Read by daytona-session
+    // too (daytona-shell --labwc-rc) and, for the double-click and cursor
+    // blink times, by the daytona style in every Qt program.
+    InputOptions inputOptions() const;
+    // Writes every value that is set; the others are removed.
+    void setInputOptions(const InputOptions &options);
 
     // Keyboard Properties' input locales, as InputLocale codes ("gb",
     // "de(nodeadkeys)"), the default first; empty when none was chosen, and

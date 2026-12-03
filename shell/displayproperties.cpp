@@ -741,7 +741,7 @@ void DisplayPropertiesDialog::applyEffects()
             m_settings->setDragFullWindows(full);
             // labwc reads rc.xml again when reconfigured.
             QString error;
-            if (!writeLabwcRc(labwcConfigDir(), full, &error))
+            if (!writeLabwcRc(labwcConfigDir(), full, m_settings->inputOptions(), &error))
                 qCInfo(lcDisplay) << "Window dragging not changed now:" << error;
             else
                 reconfigureLabwc();

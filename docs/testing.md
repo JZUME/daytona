@@ -95,6 +95,7 @@ What was found when the existing tests were reviewed, and what was done about it
 | `smoke_taskbar_click` | Clicking the active window's button minimises it, a second click restores it, and another button activates its window. Alt+F4 closes a window and its button goes. Window states come from the compositor. |
 | `smoke_keybindings` | labwc's bindings in `labwc/rc.xml`, pressed on a keyboard: Ctrl+Esc, Esc, the Windows key alone, Win+Pause, Print Screen, Win+L. Other tests run `daytona-shell --option` directly and skip the binding. |
 | `smoke_rundialog` | Start > Run... runs a command line; a missing program gives the warning and keeps the dialog; Enter alone runs the last command again; the program gets an activation token (`XDG_ACTIVATION_TOKEN`, `DESKTOP_STARTUP_ID`). |
+| `smoke_input_options` | Mouse and Keyboard Properties' options in `daytona.ini` become a block in labwc's `rc.xml` (`daytona-shell --labwc-rc`); labwc starts and reconfigures with it without errors. |
 | `smoke_lock_crash` | A second lock request starts no second locker. If `daytona-lock` is killed, the taskbar never shows and a new locker takes over. If the shell exits, the lock holds. |
 | `smoke_shell_restart` | A crashed shell (SIGSEGV) is started again: the taskbar comes back, one shell owns `org.daytona.Shell`, the notification, tray and screen saver names again, and the crash and the shell's own messages are in its log file. |
 | `smoke_shell_give_up` | After 5 crashes within a minute the shell is not started again; a message names the log file, and Retry starts the shell. Takes about 30 seconds. |
@@ -178,7 +179,8 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Daytona Qt style: every control in every state, 1× and 2× | Visual + unit | `tst_stylevisual` (reference images), `tst_bevel`, `tst_colours`, `tst_styleplugin`; text and fonts are **assumed** |
 | Control Panel listing | Unit | `tst_controlpanel`; opening each applet is **assumed** |
 | Date/Time Properties | Unit | `tst_datetime` with a stand-in timedated; real timedated and polkit **assumed** |
-| Keyboard, Mouse, Sounds, Taskbar, System Properties | Unit | `tst_keyboard`, `tst_mouseproperties`, `tst_sounds`, `tst_systeminfo`, `tst_systemlogo`; changes reaching labwc or the sound server **assumed** |
+| Keyboard, Mouse, Sounds, Taskbar, System Properties | Unit | `tst_keyboard`, `tst_mouseproperties`, `tst_sounds`, `tst_systeminfo`, `tst_systemlogo`; changes reaching the sound server **assumed** |
+| Mouse Buttons, Motion and Touchpad, Keyboard Speed | Unit + E2E | `tst_inputoptions` (rc.xml block, settings, touchpad detection), `tst_mouseproperties`, `tst_keyboard`, `smoke_input_options`; their effect on real devices (no input devices in the headless session) is **assumed** |
 | Event sounds playing | Assumed | Needs a sound server |
 | Login greeter | Unit | `tst_greeter` with a scripted greetd; a real greetd login is **assumed** |
 | polkit agent (lxqt-policykit) prompts | Assumed | Third-party; started by autostart |
@@ -216,7 +218,8 @@ by what they need.
 ### Input
 
 - [ ] Keyboard Properties: add a second layout, switch with the tray indicator and with the key combination; typing follows.
-- [ ] Mouse Properties: pointer speed, double-click speed and left-handed buttons take effect in apps.
+- [ ] Mouse Properties: pointer speed, double-click speed and left-handed buttons take effect at once, in labwc's title bars and in Qt and GTK apps started afterwards; on a laptop, the Touchpad tab's tap to click and reverse scrolling too. Log off and on: they are kept.
+- [ ] Keyboard Properties, Speed: a short repeat delay and fast rate show in the test box after Apply; the cursor blink rate (None too) applies to Qt and GTK apps started afterwards.
 - [ ] Alt+Tab switches windows; Alt+Space opens the window menu.
 - [ ] Taskbar button right-click: Restore, Minimize, Maximize and Close work.
 - [ ] Untick Lock the Taskbar (right-click the taskbar), drag it to each edge and resize it; lock it again.

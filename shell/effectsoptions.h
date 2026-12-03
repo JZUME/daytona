@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "inputoptions.h"
+
 #include <QByteArray>
 #include <QString>
 
@@ -19,10 +21,12 @@ namespace Daytona {
 QByteArray labwcRcXml(const QByteArray &rc, bool dragFullWindows);
 
 // Rewrites rc.xml in labwc's configuration directory (daytona-session's,
-// labwcConfigDir()) for dragFullWindows. The session links the installed
-// rc.xml there; the link is replaced by a file. labwc reads it when it
-// starts or is reconfigured.
-bool writeLabwcRc(const QString &dir, bool dragFullWindows, QString *error = nullptr);
+// labwcConfigDir()) for dragFullWindows and the mouse and keyboard options
+// (labwcRcWithInput). The session links the installed rc.xml there; the
+// link is replaced by a file. labwc reads it when it starts or is
+// reconfigured.
+bool writeLabwcRc(
+    const QString &dir, bool dragFullWindows, const InputOptions &input, QString *error = nullptr);
 
 // "Smooth edges of screen fonts": $XDG_CONFIG_HOME/daytona/fonts.conf, a
 // fontconfig file that loads the system's configuration and then turns
