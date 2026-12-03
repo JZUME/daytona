@@ -114,8 +114,10 @@ The Qt fonts reach the shell and every Qt program using the Daytona style,
 which reads them from `colors.ini` and follows changes. labwc's come from a
 marked `<theme>` block at the end of its `rc.xml`, written with the Effects
 and input blocks (`daytona-shell --labwc-rc` at log on, and after Apply).
-GTK programs keep their own fonts. NT's Palette Title and the items' sizes
-are not offered.
+GTK programs keep their own fonts. NT's Palette Title is not offered, and
+neither are the items' sizes (issue #66): Daytona keeps its metrics fixed so
+that HiDPI scaling stays predictable, and the Settings tab's Font Size makes
+everything larger instead.
 
 A solid title bar (Color and Color 2 the same, as in NT) stays solid when its
 Color changes; changing Color 2 makes it a gradient. Menus everywhere (the
