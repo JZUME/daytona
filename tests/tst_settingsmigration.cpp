@@ -143,9 +143,11 @@ private Q_SLOTS:
         QCOMPARE(readFile(history), QByteArray("notepad\na, b\n"));
 
         // A history file already there wins; the old key still goes.
-        writeFile(file, "[General]\nSettingsVersion=2\n[Run]\nHistory=old\n");
-        QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
-        QVERIFY(!QSettings(file, QSettings::IniFormat).contains(QStringLiteral("Run/History")));
+        // A new file: QSettings caches a file it read in this second.
+        const QString again = path(QStringLiteral("step3b.ini"));
+        writeFile(again, "[General]\nSettingsVersion=2\n[Run]\nHistory=old\n");
+        QCOMPARE(migrateSettingsFile(again), SettingsMigration::Migrated);
+        QVERIFY(!QSettings(again, QSettings::IniFormat).contains(QStringLiteral("Run/History")));
         QCOMPARE(readFile(history), QByteArray("notepad\na, b\n"));
         QVERIFY(QFile::remove(history));
     }
@@ -170,8 +172,10 @@ private Q_SLOTS:
         // A theme the user made there is left alone.
         QVERIFY(QDir().mkpath(dir));
         writeFile(dir + QStringLiteral("/gtk.css"), "/* mine */");
-        writeFile(file, "[General]\nSettingsVersion=3\n");
-        QCOMPARE(migrateSettingsFile(file), SettingsMigration::Migrated);
+        // A new file: QSettings caches a file it read in this second.
+        const QString again = path(QStringLiteral("step4b.ini"));
+        writeFile(again, "[General]\nSettingsVersion=3\n");
+        QCOMPARE(migrateSettingsFile(again), SettingsMigration::Migrated);
         QCOMPARE(readFile(dir + QStringLiteral("/gtk.css")), QByteArray("/* mine */"));
         QVERIFY(QDir(themes).removeRecursively());
     }
