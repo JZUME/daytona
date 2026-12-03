@@ -29,7 +29,7 @@ while true; do
     sleep 0.5
 done
 
-for expected in QT_STYLE_OVERRIDE=daytona XDG_SESSION_DESKTOP=Daytona \
+for expected in QT_STYLE_OVERRIDE=daytona SAL_USE_VCLPLUGIN=qt6 XDG_SESSION_DESKTOP=Daytona \
     "WAYLAND_DISPLAY=$WAYLAND_DISPLAY" "XDG_CONFIG_DIRS=$XDG_CONFIG_DIRS"; do
     if ! grep -qxF "$expected" "$file"; then
         echo "activation environment lacks $expected:" >&2
