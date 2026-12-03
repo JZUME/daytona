@@ -4,7 +4,7 @@
 # applications) get the Daytona theme variables: the labwc autostart file
 # adds them to the activation environment beside labwc's own. Run with
 # DAYTONA_SMOKE_ACTIVATION=1 (see run-session.sh) and with activation/ in
-# XDG_DATA_DIRS for the bus, so org.daytona.SmokeEnvironment is activatable.
+# XDG_DATA_DIRS for the bus, so io.soupbowl.Daytona.SmokeEnvironment is activatable.
 set -euo pipefail
 
 file="$XDG_RUNTIME_DIR/activation.env"
@@ -16,7 +16,7 @@ end=$((SECONDS + 20))
 while true; do
     rm -f "$file"
     # The program exits without taking its name, so the activation fails.
-    gdbus call --session --dest org.daytona.SmokeEnvironment --object-path / \
+    gdbus call --session --dest io.soupbowl.Daytona.SmokeEnvironment --object-path / \
         --method org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1 || true
     if [[ -f "$file" ]] && grep -qx 'QT_STYLE_OVERRIDE=daytona' "$file"; then
         break

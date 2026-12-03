@@ -331,7 +331,7 @@ private Q_SLOTS:
         // Nobody owns or can start this name: Exec runs, at once.
         const QString target = m_tmp.filePath(QStringLiteral("from-exec"));
         DesktopEntry e = withExec(QStringLiteral("touch %f"));
-        e.id = QStringLiteral("org.daytona.NoSuchTestApp.desktop");
+        e.id = QStringLiteral("io.soupbowl.Daytona.NoSuchTestApp.desktop");
         e.dbusActivatable = true;
         QVERIFY(launch(e, { target }).ok);
         QElapsedTimer t;

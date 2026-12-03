@@ -59,7 +59,8 @@ EventSounds::EventSounds(Settings *settings, QObject *parent)
         return;
     }
     ca_context_change_props(m_context, CA_PROP_APPLICATION_NAME, "Daytona", CA_PROP_APPLICATION_ID,
-        "org.daytona.Shell", CA_PROP_APPLICATION_ICON_NAME, "preferences-desktop-sound", nullptr);
+        "io.soupbowl.Daytona.Shell", CA_PROP_APPLICATION_ICON_NAME, "preferences-desktop-sound",
+        nullptr);
     setScheme(m_scheme);
 }
 

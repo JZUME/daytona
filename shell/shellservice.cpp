@@ -36,7 +36,7 @@ ShellService::Registration ShellService::registerOnSessionBus()
 
 namespace {
 
-    constexpr const char *PrintScreenFailed = "org.daytona.Shell.Error.PrintScreenFailed";
+    constexpr const char *PrintScreenFailed = "io.soupbowl.Daytona.Shell.Error.PrintScreenFailed";
 
     bool callShell(const char *method, int timeoutMs, const QVariantList &arguments = {})
     {
