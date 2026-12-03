@@ -79,6 +79,13 @@ public:
     void setShowClock(bool show);
     bool smallStartMenuIcons() const;
     void setSmallStartMenuIcons(bool small);
+    // Windows 2000's Quick Launch toolbar (off by default, as NT 4.0 had
+    // none), and the order of its shortcuts by file name. Files not listed
+    // follow the listed ones, by name.
+    bool showQuickLaunch() const;
+    void setShowQuickLaunch(bool show);
+    QStringList quickLaunchOrder() const;
+    void setQuickLaunchOrder(const QStringList &fileNames);
     // Start > Programs as one list of every program, without folders (set
     // in the INI file only; there is no dialog for it). Off by default:
     // folders come from the freedesktop menu file.

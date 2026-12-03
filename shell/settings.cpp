@@ -27,6 +27,8 @@ namespace {
     const QString KeyAutoHide = QStringLiteral("Taskbar/AutoHide");
     const QString KeyShowClock = QStringLiteral("Taskbar/ShowClock");
     const QString KeySmallIcons = QStringLiteral("Taskbar/SmallStartMenuIcons");
+    const QString KeyQuickLaunch = QStringLiteral("Taskbar/QuickLaunch");
+    const QString KeyQuickLaunchOrder = QStringLiteral("QuickLaunch/Order");
     const QString KeyFind = QStringLiteral("Commands/Find");
     const QString KeyIconPositions = QStringLiteral("Desktop/IconPositions");
     const QString KeyAutoArrange = QStringLiteral("Desktop/AutoArrange");
@@ -255,6 +257,24 @@ bool Settings::smallStartMenuIcons() const
 void Settings::setSmallStartMenuIcons(bool small)
 {
     write(KeySmallIcons, small);
+}
+
+bool Settings::showQuickLaunch() const
+{
+    return readBool(KeyQuickLaunch, false);
+}
+void Settings::setShowQuickLaunch(bool show)
+{
+    write(KeyQuickLaunch, show);
+}
+
+QStringList Settings::quickLaunchOrder() const
+{
+    return m_settings.value(KeyQuickLaunchOrder).toStringList();
+}
+void Settings::setQuickLaunchOrder(const QStringList &fileNames)
+{
+    write(KeyQuickLaunchOrder, fileNames);
 }
 
 const QString Settings::FlatProgramsKey = QStringLiteral("StartMenu/FlatPrograms");

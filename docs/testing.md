@@ -133,6 +133,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Taskbar button right-click menu (Restore, Minimize, Maximize, Close) | Unit | `tst_windowmenu`; never clicked in a session |
 | Taskbar menu: Cascade, Tile, Minimize All and Undo (patched labwc) | E2E + unit | `smoke_arrange`, `tst_windowarranger` |
 | Moving and resizing the taskbar (unlocked) | Unit | `tst_taskbarplacement`; dragging is **assumed** |
+| Quick Launch: on/off from the menu and Taskbar Properties, seeding from `mimeapps.list`, order, adding (drop), moving, deleting, the » overflow, vertical layout | Unit | `tst_quicklaunch`; real drags from the Start menu and file managers, and launching, are **assumed** |
 | Start menu: open/close by button, key, Ctrl+Esc, Esc, Windows key | E2E | `smoke_startmenu`, `smoke_keybindings` |
 | Start menu: submenus on hover | E2E | `smoke_startmenu_hover` |
 | Start menu Programs from the menu spec, flat list | Unit | `tst_xdgmenu`, `tst_startmenu`; launching a program from it is **assumed** |

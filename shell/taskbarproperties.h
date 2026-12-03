@@ -19,11 +19,12 @@ struct TaskbarOptions
     bool smallIcons = false;
     bool showClock = true;
     bool locked = true;
+    bool quickLaunch = false;
 
     bool operator==(const TaskbarOptions &o) const
     {
         return alwaysOnTop == o.alwaysOnTop && autoHide == o.autoHide && smallIcons == o.smallIcons
-            && showClock == o.showClock && locked == o.locked;
+            && showClock == o.showClock && locked == o.locked && quickLaunch == o.quickLaunch;
     }
     bool operator!=(const TaskbarOptions &o) const { return !(*this == o); }
 
@@ -50,7 +51,8 @@ private:
 };
 
 // NT's Taskbar Properties, Taskbar Options tab only, with "Lock the
-// taskbar" added (an approved exception from later Windows).
+// taskbar" and Windows 2000's "Show Quick Launch" added (approved
+// exceptions from later Windows).
 class TaskbarPropertiesDialog : public QDialog
 {
     Q_OBJECT
@@ -78,6 +80,7 @@ private:
     QCheckBox *m_smallIcons;
     QCheckBox *m_showClock;
     QCheckBox *m_locked;
+    QCheckBox *m_quickLaunch;
     QPushButton *m_apply;
 };
 

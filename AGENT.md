@@ -356,6 +356,7 @@ Accepted configuration, Taskbar Properties equivalents:
 * auto hide
 * show small icons in Start menu
 * show clock
+* show Quick Launch (Windows 2000's toolbar, issue #45; off by default, as NT 4.0 had none). Also Toolbars > Quick Launch in the taskbar menu. See Quick Launch below.
 
 Accepted configuration, INI file only (no dialog):
 
@@ -366,7 +367,7 @@ Settings are stored with `QSettings` in a single INI file. No other configuratio
 
 Fixed:
 
-* taskbar contents and their order
+* taskbar contents and their order (the one approved exception: the Quick Launch toolbar, which can be turned off)
 * Start menu structure
 * titlebar button order
 * interaction model
@@ -436,13 +437,27 @@ Right-clicking a taskbar button shows Restore, Move, Size, Minimise, Maximise, s
 
 ## Taskbar Menu
 
-Right-clicking empty taskbar space shows NT 4.0's taskbar menu, with Windows XP's Lock the Taskbar: Cascade Windows, Tile Windows Horizontally, Tile Windows Vertically, separator, Minimize All Windows, separator, Lock the Taskbar, separator, Properties.
+Right-clicking empty taskbar space shows NT 4.0's taskbar menu, with Windows 2000's Toolbars submenu (Quick Launch only) and Windows XP's Lock the Taskbar: Toolbars, separator, Cascade Windows, Tile Windows Horizontally, Tile Windows Vertically, separator, Minimize All Windows, separator, Lock the Taskbar, separator, Properties.
 
 * **Task Manager... is left out**: Daytona has none.
 * **Undo, one level, as in NT.** After Minimize All Windows the item reads Undo Minimize All, which restores the windows it minimised (until they are all back or closed). After a Cascade or Tile, an Undo Cascade or Undo Tile item appears below Minimize All Windows. A new arrangement replaces the undo.
 * **Minimize All** is done by the shell with foreign-toplevel requests (`shell/windowarranger.cpp`).
 * **Cascade and Tile** move and resize other programs' windows, which no Wayland protocol lets a shell ask for. Daytona's labwc does them (patch 0004) on real-time signals and exports `LABWC_ARRANGE_SIGNAL` to the programs it starts; the shell sends the signals only when that variable is set (any other signal would end labwc). With the system's labwc the items are greyed out. Windows are arranged on their own output, within the area the taskbar leaves free; minimised, fullscreen and dialog windows stay where they are.
 * Items that do not apply are greyed out: Cascade and Tile with no window to arrange, Minimize All with nothing to minimise.
+
+---
+
+## Quick Launch
+
+Windows 2000's Quick Launch toolbar (`shell/quicklaunch.cpp`, issue #45), approved because it can be turned off. Off by default; turned on from Toolbars > Quick Launch in the taskbar menu or "Show Quick Launch" in Taskbar Properties (`Taskbar/QuickLaunch`).
+
+* A row of 16 pixel icons between the Start button and the window buttons (a column on a vertical taskbar), in the first row of a taller taskbar. A raised grip at its end is drawn only while the taskbar is unlocked.
+* **Show Desktop** is always first and cannot be removed: it minimises every window, and clicking it again brings back the ones it minimised (the same toggle as Minimize All Windows / Undo Minimize All).
+* The other icons are the files in `$XDG_DATA_HOME/daytona/Quick Launch/`, ordered by `QuickLaunch/Order` (files not listed follow by name). The folder is made the first time the toolbar is shown, with the default file manager and web browser from `mimeapps.list` if they are installed. Deleting them later does not bring them back.
+* Click opens a shortcut as the Start menu does (an Application entry through `launch()`, a Link with `xdg-open`). The tooltip is its name. Right-click: Open, Delete (to the trash, after NT's confirmation).
+* Dropping a program's `.desktop` file (Start menu, desktop, file manager) copies it into the folder; any other file, folder or URL gets a `Type=Link` entry. The drop position sets its place, marked with a line while dragging; dragging an icon along the toolbar moves it.
+* When the icons do not fit, the ones that do not are in a » menu at the end.
+* Right-clicking empty toolbar space or Show Desktop gives the taskbar menu.
 
 ---
 
@@ -581,7 +596,7 @@ The taskbar behaves like the Windows taskbar:
 * While unlocked, the user can drag the taskbar's inner edge to change its thickness in whole rows (horizontal) or to a wider width (vertical), as in NT. It cannot be made thinner than one row.
 * While locked, dragging and resizing do nothing.
 * Edge and thickness persist across sessions.
-* On a vertical edge, contents stack vertically: Start button at the top, window buttons below, notification area and clock at the bottom.
+* On a vertical edge, contents stack vertically: Start button at the top, then Quick Launch when shown, window buttons below, notification area and clock at the bottom.
 
 Implementation constraints (no new dependencies):
 
