@@ -21,6 +21,7 @@
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontComboBox>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
@@ -101,16 +102,14 @@ namespace {
     }
 
     QRect drawWindow(QPainter *painter, const QRect &rect, const QString &title, bool active,
-        const SchemeColours &c, const QPalette &pal)
+        const SchemeColours &c, const QPalette &pal, const QFont &titleFont)
     {
         painter->fillRect(rect, colourOf(c, active ? "ActiveBorder" : "InactiveBorder"));
         Bevel::raised(painter, rect, pal);
         const QRect titleBar = titleBarOf(rect);
         painter->fillRect(titleBar, titleBarBrush(c, active, titleBar));
-        QFont bold = painter->font();
-        bold.setBold(true);
         painter->save();
-        painter->setFont(bold);
+        painter->setFont(titleFont);
         painter->setPen(colourOf(c, active ? "TitleText" : "InactiveTitleText"));
         painter->drawText(titleBar.adjusted(3, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, title);
         painter->restore();
@@ -224,29 +223,37 @@ void DesktopPreview::paintEvent(QPaintEvent *)
 
 QList<AppearanceItemInfo> appearanceItems()
 {
-    // NT's names and order. Application Background (AppWorkspace) and NT's
-    // size-only and font-only items are left out: Daytona applies none of them.
+    // NT's names and order. Application Background (AppWorkspace), Palette
+    // Title and NT's size-only items are left out: Daytona applies none of
+    // them.
     using I = AppearanceItem;
     const auto tr = [](const char *text) {
         return QCoreApplication::translate("Daytona::DisplayPropertiesDialog", text);
     };
     return {
         { I::ThreeDObjects, tr("3D Objects"), QStringLiteral("ButtonFace"), {},
-            QStringLiteral("ButtonText") },
+            QStringLiteral("ButtonText"), {} },
         { I::ActiveTitleBar, tr("Active Title Bar"), QStringLiteral("ActiveTitle"),
-            QStringLiteral("GradientActiveTitle"), QStringLiteral("TitleText") },
-        { I::ActiveWindowBorder, tr("Active Window Border"), QStringLiteral("ActiveBorder"), {},
+            QStringLiteral("GradientActiveTitle"), QStringLiteral("TitleText"),
+            QStringLiteral("CaptionFont") },
+        { I::ActiveWindowBorder, tr("Active Window Border"), QStringLiteral("ActiveBorder"), {}, {},
             {} },
-        { I::Desktop, tr("Desktop"), QStringLiteral("Background"), {}, {} },
+        { I::Desktop, tr("Desktop"), QStringLiteral("Background"), {}, {}, {} },
+        // NT's Icon also had a size and spacing; only its font is applied.
+        { I::Icon, tr("Icon"), {}, {}, {}, QStringLiteral("IconFont") },
         { I::InactiveTitleBar, tr("Inactive Title Bar"), QStringLiteral("InactiveTitle"),
-            QStringLiteral("GradientInactiveTitle"), QStringLiteral("InactiveTitleText") },
+            QStringLiteral("GradientInactiveTitle"), QStringLiteral("InactiveTitleText"),
+            QStringLiteral("CaptionFont") },
         { I::InactiveWindowBorder, tr("Inactive Window Border"), QStringLiteral("InactiveBorder"),
-            {}, {} },
-        { I::Menu, tr("Menu"), QStringLiteral("Menu"), {}, QStringLiteral("MenuText") },
+            {}, {}, {} },
+        { I::Menu, tr("Menu"), QStringLiteral("Menu"), {}, QStringLiteral("MenuText"),
+            QStringLiteral("MenuFont") },
+        { I::MessageBox, tr("Message Box"), {}, {}, {}, QStringLiteral("MessageFont") },
         { I::SelectedItems, tr("Selected Items"), QStringLiteral("Hilight"), {},
-            QStringLiteral("HilightText") },
-        { I::ToolTip, tr("ToolTip"), QStringLiteral("InfoWindow"), {}, QStringLiteral("InfoText") },
-        { I::Window, tr("Window"), QStringLiteral("Window"), {}, QStringLiteral("WindowText") },
+            QStringLiteral("HilightText"), QStringLiteral("MenuFont") },
+        { I::ToolTip, tr("ToolTip"), QStringLiteral("InfoWindow"), {}, QStringLiteral("InfoText"),
+            QStringLiteral("StatusFont") },
+        { I::Window, tr("Window"), QStringLiteral("Window"), {}, QStringLiteral("WindowText"), {} },
     };
 }
 
@@ -372,6 +379,12 @@ void AppearancePreview::setColours(const SchemeColours &colours)
     update();
 }
 
+void AppearancePreview::setFonts(const SchemeFonts &fonts)
+{
+    m_fonts = fonts;
+    update();
+}
+
 QSize AppearancePreview::sizeHint() const
 {
     return { 330, 170 };
@@ -389,6 +402,17 @@ void AppearancePreview::paintEvent(QPaintEvent *)
     painter.setClipRect(inside);
     using I = AppearanceItem;
     m_areas = { { inside, I::Desktop } };
+    // The scheme's item fonts; the dialog's own (bold for title bars) for
+    // those it does not set.
+    const auto itemFont = [this](const char *key) {
+        const QString k = QLatin1String(key);
+        if (m_fonts.contains(k))
+            return m_fonts.value(k).font();
+        QFont f = font();
+        f.setBold(k == QLatin1String("CaptionFont"));
+        return f;
+    };
+    const QFont caption = itemFont("CaptionFont");
     // A window's border, then its title bar and caption buttons on top.
     const auto addWindow = [this](const QRect &window, bool active) {
         const QRect title = titleBarOf(window);
@@ -400,7 +424,7 @@ void AppearancePreview::paintEvent(QPaintEvent *)
     // Inactive window behind.
     const QRect inactive(10, 8, 230, 60);
     const QRect inactiveArea
-        = drawWindow(&painter, inactive, tr("Inactive Window"), false, m_colours, pal);
+        = drawWindow(&painter, inactive, tr("Inactive Window"), false, m_colours, pal, caption);
     painter.fillRect(inactiveArea, c("AppWorkspace"));
     addWindow(inactive, false);
     // Application Background is not an item.
@@ -408,12 +432,14 @@ void AppearancePreview::paintEvent(QPaintEvent *)
 
     // Active window with a menu bar and window text.
     const QRect active(20, 30, 250, 128);
-    const QRect area = drawWindow(&painter, active, tr("Active Window"), true, m_colours, pal);
+    const QRect area
+        = drawWindow(&painter, active, tr("Active Window"), true, m_colours, pal, caption);
     addWindow(active, true);
     const QRect menu(area.left(), area.top(), area.width(), 18);
     painter.fillRect(menu, c("Menu"));
     m_areas.append({ menu, I::Menu });
-    const QFontMetrics fm(font());
+    painter.setFont(itemFont("MenuFont"));
+    const QFontMetrics fm(painter.font());
     int x = menu.left() + 6;
     const auto item = [&](const QString &text, const QColor &fg, const QColor &bg) {
         const int w = fm.horizontalAdvance(text) + 12;
@@ -429,6 +455,7 @@ void AppearancePreview::paintEvent(QPaintEvent *)
     item(tr("Normal"), c("MenuText"), QColor());
     item(tr("Disabled"), c("GrayText"), QColor());
     item(tr("Selected"), c("HilightText"), c("Hilight"));
+    painter.setFont(font());
     const QRect window(
         area.left(), menu.bottom() + 2, area.width(), area.bottom() - menu.bottom() - 1);
     painter.fillRect(window, c("Window"));
@@ -449,14 +476,18 @@ void AppearancePreview::paintEvent(QPaintEvent *)
 
     // A message box in front.
     const QRect box(130, 96, 160, 64);
-    const QRect boxArea = drawWindow(&painter, box, tr("Message Box"), true, m_colours, pal);
+    const QRect boxArea
+        = drawWindow(&painter, box, tr("Message Box"), true, m_colours, pal, caption);
     addWindow(box, true);
     // The message box's face and its button are 3D objects.
     m_areas.append({ boxArea, I::ThreeDObjects });
     painter.fillRect(boxArea, c("ButtonFace"));
     painter.setPen(c("ButtonText"));
-    painter.drawText(
-        boxArea.adjusted(6, 2, 0, 0), Qt::AlignLeft | Qt::AlignTop, tr("Message Text"));
+    painter.setFont(itemFont("MessageFont"));
+    const QRect text = boxArea.adjusted(6, 2, 0, -20);
+    painter.drawText(text, Qt::AlignLeft | Qt::AlignTop, tr("Message Text"));
+    m_areas.append({ text, I::MessageBox });
+    painter.setFont(font());
     const QRect ok(boxArea.center().x() - 25, boxArea.bottom() - 18, 50, 16);
     painter.fillRect(ok, c("ButtonFace"));
     Bevel::raised(&painter, ok, pal);
@@ -661,6 +692,37 @@ QWidget *DisplayPropertiesDialog::createAppearanceTab()
     m_textColourLabel = new QLabel(tr("&Text Color:"), page);
     m_textColour = new ColourButton(page);
     m_textColourLabel->setBuddy(m_textColour);
+    // NT's Font row: the item's font, its size, bold and italic.
+    m_fontLabel = new QLabel(tr("&Font:"), page);
+    m_font = new QFontComboBox(page);
+    m_fontLabel->setBuddy(m_font);
+    m_itemFontSizeLabel = new QLabel(tr("Si&ze:"), page);
+    m_itemFontSize = new QComboBox(page);
+    m_itemFontSize->setEditable(true);
+    m_itemFontSize->setInsertPolicy(QComboBox::NoInsert);
+    m_itemFontSize->setValidator(new QIntValidator(6, 36, m_itemFontSize));
+    for (int size : { 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24 })
+        m_itemFontSize->addItem(QString::number(size));
+    m_itemFontSizeLabel->setBuddy(m_itemFontSize);
+    m_bold = new QToolButton(page);
+    m_bold->setText(tr("B", "bold"));
+    m_bold->setToolTip(tr("Bold"));
+    m_italic = new QToolButton(page);
+    m_italic->setText(tr("I", "italic"));
+    m_italic->setToolTip(tr("Italic"));
+    for (QToolButton *button : { m_bold, m_italic }) {
+        button->setCheckable(true);
+        button->setFixedSize(23, 22);
+        QFont f = button->font();
+        f.setBold(button == m_bold);
+        f.setItalic(button == m_italic);
+        button->setFont(f);
+        connect(button, &QToolButton::toggled, this, &DisplayPropertiesDialog::itemFontChosen);
+    }
+    connect(
+        m_font, &QFontComboBox::currentFontChanged, this, &DisplayPropertiesDialog::itemFontChosen);
+    connect(m_itemFontSize, &QComboBox::currentTextChanged, this,
+        &DisplayPropertiesDialog::itemFontChosen);
     connect(m_items, &QComboBox::currentIndexChanged, this,
         &DisplayPropertiesDialog::updateItemControls);
     const auto itemInfo = [this] { return appearanceItems().value(m_items->currentIndex()); };
@@ -693,6 +755,16 @@ QWidget *DisplayPropertiesDialog::createAppearanceTab()
     items->addWidget(m_colour2, 1, 2);
     items->addWidget(m_textColourLabel, 0, 3);
     items->addWidget(m_textColour, 1, 3);
+    items->addWidget(m_fontLabel, 2, 0);
+    items->addWidget(m_font, 3, 0);
+    items->addWidget(m_itemFontSizeLabel, 2, 1);
+    items->addWidget(m_itemFontSize, 3, 1);
+    auto *styleButtons = new QHBoxLayout;
+    styleButtons->setSpacing(0);
+    styleButtons->addWidget(m_bold);
+    styleButtons->addWidget(m_italic);
+    styleButtons->addStretch();
+    items->addLayout(styleButtons, 3, 2, 1, 2);
     items->setColumnStretch(0, 1);
     auto *loadRow = new QHBoxLayout;
     loadRow->addWidget(load);
@@ -794,12 +866,14 @@ void DisplayPropertiesDialog::prepare()
         index = 0;
     m_schemes->setCurrentIndex(index);
     schemeChosen();
-    if (inUse && inUse->colours != m_colours) {
+    if (inUse && (inUse->colours != m_colours || inUse->fonts != m_fonts)) {
         m_schemes->setCurrentIndex(-1);
         m_colours = inUse->colours;
+        m_fonts = inUse->fonts;
     }
     m_appliedScheme = m_schemes->currentText();
     m_appliedColours = m_colours;
+    m_appliedFonts = m_fonts;
     m_deleteScheme->setEnabled(false);
     schemeChosen();
     m_systemLogo->setChecked(m_settings ? m_settings->systemStartLogo() : true);
@@ -869,18 +943,17 @@ SchemeColours DisplayPropertiesDialog::candidateColours() const
 
 namespace {
 
-    // A listed scheme's colours: from its .theme file, or built in.
-    SchemeColours schemeColours(const QComboBox *schemes, int index)
+    // A listed scheme: from its .theme file, or built in.
+    ColourScheme listedScheme(const QComboBox *schemes, int index)
     {
         const QString file = schemes->itemData(index).toString();
-        if (!file.isEmpty()) {
-            if (const std::optional<ColourScheme> scheme = readThemeFile(file))
-                return scheme->colours;
-            return standardColours();
-        }
-        if (const std::optional<ColourScheme> scheme = builtInScheme(schemes->itemText(index)))
-            return scheme->colours;
-        return standardColours();
+        std::optional<ColourScheme> scheme
+            = file.isEmpty() ? builtInScheme(schemes->itemText(index)) : readThemeFile(file);
+        if (scheme)
+            return *scheme;
+        ColourScheme standard;
+        standard.colours = standardColours();
+        return standard;
     }
 
     constexpr int SavedSchemeRole = Qt::UserRole + 1;
@@ -912,8 +985,11 @@ void DisplayPropertiesDialog::addSchemes()
 void DisplayPropertiesDialog::schemeChosen()
 {
     const int index = m_schemes->currentIndex();
-    if (index >= 0)
-        m_colours = schemeColours(m_schemes, index);
+    if (index >= 0) {
+        const ColourScheme scheme = listedScheme(m_schemes, index);
+        m_colours = scheme.colours;
+        m_fonts = scheme.fonts;
+    }
     m_deleteScheme->setEnabled(index >= 0 && m_schemes->itemData(index, SavedSchemeRole).toBool());
     updateItemControls();
     updateAppearancePreview();
@@ -937,6 +1013,48 @@ void DisplayPropertiesDialog::updateItemControls()
     show(m_colourLabel, m_colour, info.colour);
     show(m_colour2Label, m_colour2, info.colour2);
     show(m_textColourLabel, m_textColour, info.textColour);
+
+    const bool hasFont = !info.font.isEmpty();
+    for (QWidget *w : std::initializer_list<QWidget *> {
+             m_fontLabel, m_font, m_itemFontSizeLabel, m_itemFontSize, m_bold, m_italic })
+        w->setEnabled(hasFont);
+    const ItemFont font
+        = hasFont ? m_fonts.value(info.font, defaultItemFont(info.font)) : ItemFont();
+    const QSignalBlocker b1(m_font), b2(m_itemFontSize), b3(m_bold), b4(m_italic);
+    if (hasFont)
+        m_font->setCurrentFont(QFont(font.family));
+    else
+        m_font->setCurrentIndex(-1);
+    m_itemFontSize->setEditText(hasFont ? QString::number(font.pointSize) : QString());
+    m_bold->setChecked(hasFont && font.bold);
+    m_italic->setChecked(hasFont && font.italic);
+}
+
+void DisplayPropertiesDialog::itemFontChosen()
+{
+    const QString key = appearanceItems().value(m_items->currentIndex()).font;
+    if (key.isEmpty())
+        return;
+    ItemFont font = m_fonts.value(key, defaultItemFont(key));
+    // Only a font picked from the list: the list shows "Sans" as the family
+    // it resolves to, which is not a change.
+    if (sender() == m_font && m_font->currentIndex() >= 0)
+        font.family = m_font->currentFont().family();
+    bool ok = false;
+    const int size = m_itemFontSize->currentText().toInt(&ok);
+    if (ok && size >= 6 && size <= 36)
+        font.pointSize = size;
+    font.bold = m_bold->isChecked();
+    font.italic = m_italic->isChecked();
+    // The default is no font at all: each program keeps its own.
+    const SchemeFonts before = m_fonts;
+    if (font == defaultItemFont(key))
+        m_fonts.remove(key);
+    else
+        m_fonts.insert(key, font);
+    if (m_fonts == before)
+        return;
+    schemeEdited();
 }
 
 void DisplayPropertiesDialog::itemColourChosen(const QString &key, const QColor &colour)
@@ -952,6 +1070,11 @@ void DisplayPropertiesDialog::itemColourChosen(const QString &key, const QColor 
             m_colours.insert(QLatin1String(gradient), colour);
     }
     setItemColour(m_colours, key, colour);
+    schemeEdited();
+}
+
+void DisplayPropertiesDialog::schemeEdited()
+{
     // An edited scheme is no longer the one listed, until saved.
     {
         const QSignalBlocker block(m_schemes);
@@ -996,7 +1119,7 @@ bool DisplayPropertiesDialog::saveScheme(const QString &requested)
         && !confirm(tr("A scheme called %1 already exists. Do you want to replace it?").arg(name)))
         return false;
     QString error;
-    if (!writeSchemeThemeFile(path, m_colours, &error)) {
+    if (!writeSchemeThemeFile(path, m_colours, m_fonts, &error)) {
         QMessageBox::warning(
             this, tr("Save Scheme"), tr("The scheme could not be saved: %1").arg(error));
         return false;
@@ -1041,6 +1164,7 @@ void DisplayPropertiesDialog::updateBackgroundPreview()
 void DisplayPropertiesDialog::updateAppearancePreview()
 {
     m_appearancePreview->setColours(m_colours);
+    m_appearancePreview->setFonts(m_fonts);
 }
 
 void DisplayPropertiesDialog::changed()
@@ -1079,13 +1203,14 @@ void DisplayPropertiesDialog::apply()
     // that was not saved goes to the tool as a .theme file of its own,
     // named Custom.
     const bool unsaved = m_schemes->currentIndex() < 0;
-    if (m_schemes->currentText() != m_appliedScheme || m_colours != m_appliedColours) {
+    if (m_schemes->currentText() != m_appliedScheme || m_colours != m_appliedColours
+        || m_fonts != m_appliedFonts) {
         QString file = m_schemes->currentData().toString();
         if (unsaved) {
             file = QDir(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation))
                        .filePath(QStringLiteral("daytona/Custom.theme"));
             QString error;
-            if (!writeSchemeThemeFile(file, m_colours, &error))
+            if (!writeSchemeThemeFile(file, m_colours, m_fonts, &error))
                 qCWarning(lcDisplay) << "Cannot write" << file << error;
         }
         const QStringList arguments = file.isEmpty()
@@ -1104,6 +1229,14 @@ void DisplayPropertiesDialog::apply()
                     m_settings->addThemeFile(file);
                 if (!ok)
                     qCWarning(lcDisplay) << "daytona-themetool failed with exit code" << code;
+                // Title bar and menu fonts are labwc's rc.xml, not its theme.
+                QString error;
+                if (ok && m_settings
+                    && writeLabwcRc(labwcConfigDir(), m_settings->dragFullWindows(),
+                        m_settings->inputOptions(), &error))
+                    reconfigureLabwc();
+                else if (ok && m_settings)
+                    qCInfo(lcDisplay) << "Window fonts not changed now:" << error;
                 Q_EMIT schemeApplied(ok);
             });
         connect(
@@ -1117,6 +1250,7 @@ void DisplayPropertiesDialog::apply()
         process->start(m_themeTool, arguments);
         m_appliedScheme = m_schemes->currentText();
         m_appliedColours = m_colours;
+        m_appliedFonts = m_fonts;
     }
     applyScreen();
     m_apply->setEnabled(false);

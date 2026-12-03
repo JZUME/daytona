@@ -88,11 +88,12 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("daytona-logon"));
     QApplication::setApplicationVersion(QStringLiteral(DAYTONA_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
+    // Before the style, which sets the scheme's item fonts.
+    QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QApplication::setStyle(new Daytona::Style);
     // The system's language (the greeter runs before anyone logs on),
     // where Daytona has a translation, and Qt's standard buttons in it.
     Daytona::installTranslations();
-    QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QIcon::setThemeName(QStringLiteral("Daytona"));
 
     const QString socket = qEnvironmentVariable("GREETD_SOCK");

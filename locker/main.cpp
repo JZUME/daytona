@@ -72,11 +72,12 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("daytona-lock"));
     QApplication::setApplicationVersion(QStringLiteral(DAYTONA_VERSION));
     QApplication::setQuitOnLastWindowClosed(false);
+    // Before the style, which sets the scheme's item fonts.
+    QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QApplication::setStyle(new Daytona::Style);
     // The user's language, where Daytona has a translation (and Qt's own
     // standard buttons in it).
     Daytona::installTranslations();
-    QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QIcon::setThemeName(QStringLiteral("Daytona"));
 
     Daytona::SessionLockManager manager;

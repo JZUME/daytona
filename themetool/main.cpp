@@ -125,7 +125,7 @@ int apply(const Daytona::ColourScheme &scheme)
 {
     const QString path = Daytona::colourFilePath();
     QString error;
-    if (!Daytona::writeColourFile(path, { scheme.name, scheme.colours }, &error)) {
+    if (!Daytona::writeColourFile(path, { scheme.name, scheme.colours, scheme.fonts }, &error)) {
         std::fprintf(stderr, "Cannot write '%s': %s\n", qPrintable(path), qPrintable(error));
         return 1;
     }

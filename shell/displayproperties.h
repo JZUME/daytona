@@ -17,11 +17,13 @@
 
 class QCheckBox;
 class QComboBox;
+class QFontComboBox;
 class QLabel;
 class QListWidget;
 class QRadioButton;
 class QSlider;
 class QSpinBox;
+class QToolButton;
 
 namespace Daytona {
 
@@ -60,17 +62,19 @@ private:
 };
 
 // The elements NT 4.0's Appearance tab let you change one at a time (its
-// Item list), limited to those whose colours Daytona applies somewhere.
-// Sizes and fonts are not offered: nothing applies them yet.
+// Item list), limited to those whose colours or fonts Daytona applies
+// somewhere. Sizes are not offered: nothing applies them yet.
 enum class AppearanceItem
 {
     ThreeDObjects,
     ActiveTitleBar,
     ActiveWindowBorder,
     Desktop,
+    Icon,
     InactiveTitleBar,
     InactiveWindowBorder,
     Menu,
+    MessageBox,
     SelectedItems,
     ToolTip,
     Window,
@@ -83,6 +87,7 @@ struct AppearanceItemInfo
     QString colour; // Windows colour key of Color
     QString colour2; // of Color 2 (title bar gradients), or empty
     QString textColour; // of the font Color, or empty
+    QString font; // font key (fontKeys()), or empty
 };
 
 // Every item, in NT's (alphabetical) order.
@@ -130,6 +135,8 @@ class AppearancePreview : public QWidget
 public:
     explicit AppearancePreview(QWidget *parent = nullptr);
     void setColours(const SchemeColours &colours);
+    // The item fonts the scheme sets; the others are drawn in the dialog's.
+    void setFonts(const SchemeFonts &fonts);
     QSize sizeHint() const override;
     // The item drawn at pos (in widget coordinates), if any.
     std::optional<AppearanceItem> itemAt(const QPoint &pos) const;
@@ -143,6 +150,7 @@ protected:
 
 private:
     SchemeColours m_colours;
+    SchemeFonts m_fonts;
     // Where each item was drawn, back to front.
     QList<std::pair<QRect, std::optional<AppearanceItem>>> m_areas;
 };
@@ -223,6 +231,11 @@ public:
     ColourButton *colourButton() const { return m_colour; }
     ColourButton *colour2Button() const { return m_colour2; }
     ColourButton *textColourButton() const { return m_textColour; }
+    // NT's Font, Size, Bold and Italic, for the items with text.
+    QFontComboBox *fontBox() const { return m_font; }
+    QComboBox *fontSizeItemBox() const { return m_itemFontSize; }
+    QToolButton *boldButton() const { return m_bold; }
+    QToolButton *italicButton() const { return m_italic; }
     QPushButton *saveSchemeButton() const { return m_saveScheme; }
     QPushButton *deleteSchemeButton() const { return m_deleteScheme; }
     AppearancePreview *appearancePreview() const { return m_appearancePreview; }
@@ -251,6 +264,7 @@ public:
     QString selectedWallpaper() const;
     WallpaperMode selectedMode() const;
     SchemeColours candidateColours() const;
+    SchemeFonts candidateFonts() const { return m_fonts; }
 
 public Q_SLOTS:
     void accept() override;
@@ -309,6 +323,10 @@ private:
     void updateAppearancePreview();
     void updateItemControls();
     void itemColourChosen(const QString &key, const QColor &colour);
+    // The Font, Size, Bold or Italic control changed.
+    void itemFontChosen();
+    // The scheme was edited: it is no longer the one listed, until saved.
+    void schemeEdited();
     void schemeChosen();
     void addSchemes();
     bool confirm(const QString &question);
@@ -335,15 +353,23 @@ private:
     QLabel *m_colourLabel;
     QLabel *m_colour2Label;
     QLabel *m_textColourLabel;
+    QLabel *m_fontLabel;
+    QFontComboBox *m_font;
+    QLabel *m_itemFontSizeLabel;
+    QComboBox *m_itemFontSize;
+    QToolButton *m_bold;
+    QToolButton *m_italic;
     QPushButton *m_saveScheme;
     QPushButton *m_deleteScheme;
     std::function<QString()> m_namePrompt;
     std::function<bool(const QString &)> m_confirmQuestion;
     // The colours shown: the chosen scheme's, with any edits.
     SchemeColours m_colours;
+    SchemeFonts m_fonts;
     // The colours last applied (or found applied when prepared), to tell
     // whether Apply has anything to do.
     SchemeColours m_appliedColours;
+    SchemeFonts m_appliedFonts;
     QCheckBox *m_systemLogo;
     QCheckBox *m_dragFullWindows;
     QCheckBox *m_fontSmoothing;

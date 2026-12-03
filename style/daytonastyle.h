@@ -74,6 +74,7 @@ private:
     void watchColourFile();
 
     static SchemeColours s_colours;
+    static SchemeFonts s_fonts;
     QString m_colourFile;
     QFileSystemWatcher *m_watcher = nullptr;
     QTimer m_reload;

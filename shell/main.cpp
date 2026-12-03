@@ -220,13 +220,14 @@ int main(int argc, char *argv[])
 
     // The shell always uses the Daytona style, whatever QT_STYLE_OVERRIDE
     // says, and NT's 8 point UI font.
-    // The style also applies the colour scheme from colors.ini and follows
-    // changes to it.
+    // The style also applies the colour scheme from colors.ini (and its item
+    // fonts) and follows changes to it. The application font goes first:
+    // setting it clears the fonts the style sets for menus and tooltips.
+    QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     QApplication::setStyle(new Daytona::Style);
     // The user's language, where Daytona has a translation (and Qt's own
     // standard buttons in it).
     Daytona::installTranslations();
-    QApplication::setFont(QFont(QStringLiteral("sans"), 8));
     // Window and menu icons come from Daytona's icon theme (Chicago95's
     // system icons, installed with Daytona).
     QIcon::setThemeName(QStringLiteral("Daytona"));

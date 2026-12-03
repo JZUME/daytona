@@ -172,6 +172,7 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Display Properties: saved scale, arrangement, primary monitor at login | E2E | `smoke_screen_scale`, `smoke_screen_layout` |
 | Display Properties dialog, Apply/keep-changes countdown | Unit | `tst_displayproperties` with a stand-in compositor |
 | Appearance item editor: Item list, Color, Color 2, Text Color, clicking the preview, 3D shades | Unit | `tst_displayproperties`; the colour list pop-up and Other... (colour dialog) are **assumed** |
+| Appearance item fonts: Font, Size, Bold, Italic; saved in schemes and `colors.ini`; the style setting menu, message box and tooltip fonts; labwc's rc.xml block | Unit | `tst_displayproperties`, `tst_themefile`, `tst_colours`; labwc drawing the fonts and the desktop icon font in a session are **assumed** |
 | Schemes: Save As..., Delete, applying an unsaved edited scheme | Unit | `tst_displayproperties` (runs the real theme tool), `tst_themefile` |
 | Menus drawn in the scheme's Menu and MenuText colours | Unit | `tst_colours` |
 | Effects: Show window contents while dragging | Unit | `tst_displayproperties` (labwc's `rc.xml` is rewritten), `labwcRc`; labwc actually resizing as an outline, and `daytona-session --labwc-rc` at log on, are **assumed** |

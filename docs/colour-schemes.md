@@ -72,7 +72,8 @@ applies. Only directories Daytona generated (marked with a
 
 `apply` lists the parts of a `.theme` file Daytona does not support: Windows
 cursors (`.cur`/`.ani`; the Chicago95 cursors stay in use), sounds, screen
-savers, desktop icons, and fonts and window metrics.
+savers, desktop icons, and Windows' fonts and window metrics (binary
+`LOGFONT` and size values in `[Control Panel\Desktop\WindowMetrics]`).
 
 ## Changing single colours and saving schemes
 
@@ -94,6 +95,28 @@ did: pick an **Item** (or click it in the preview), then its **Color**,
 | ToolTip | InfoWindow | | InfoText |
 | Window | Window | | WindowText |
 
+## Item fonts
+
+Items with text also have NT's **Font**, **Size**, **Bold** and **Italic**
+(issue #65). An item without a font of its own shows each program's usual one
+(8 point sans, bold on title bars); choosing exactly that again removes the
+item's font.
+
+| Item | Font key | Applied to |
+|---|---|---|
+| Active and Inactive Title Bar | CaptionFont | labwc's title bars (`ActiveWindow`, `InactiveWindow` in rc.xml) |
+| Icon | IconFont | Desktop icon labels |
+| Menu, Selected Items | MenuFont | Qt menus and menu bars; labwc's window menu (`MenuItem`, `MenuHeader`) |
+| Message Box | MessageFont | Qt message boxes |
+| ToolTip | StatusFont | Qt tooltips |
+
+The Qt fonts reach the shell and every Qt program using the Daytona style,
+which reads them from `colors.ini` and follows changes. labwc's come from a
+marked `<theme>` block at the end of its `rc.xml`, written with the Effects
+and input blocks (`daytona-shell --labwc-rc` at log on, and after Apply).
+GTK programs keep their own fonts. NT's Palette Title and the items' sizes
+are not offered.
+
 A solid title bar (Color and Color 2 the same, as in NT) stays solid when its
 Color changes; changing Color 2 makes it a gradient. Menus everywhere (the
 Start menu, application menus and labwc's window menu) use Menu and MenuText.
@@ -102,7 +125,9 @@ Once a colour changes, no scheme is selected. **Apply** applies the colours
 as they are, under the name "Custom" (written to
 `$XDG_CACHE_HOME/daytona/Custom.theme` and applied from there). **Save As...**
 keeps them as a scheme of their own: a `.theme` file holding only the
-`[Control Panel\Colors]` section, in `$XDG_DATA_HOME/daytona/schemes/<name>.theme`.
+`[Control Panel\Colors]` section and, when the scheme sets any, a
+`[Daytona Fonts]` section (`MenuFont=Sans,9,bold`; Windows ignores it), in
+`$XDG_DATA_HOME/daytona/schemes/<name>.theme`.
 Saved schemes are listed after Daytona's own and can be removed with
 **Delete**. Daytona's own schemes cannot be replaced or deleted.
 
@@ -126,6 +151,10 @@ ActiveTitle=0 0 128
   text survives.
 - `[Colors]` holds Windows colour keys with `R G B` values from 0 to 255, as in
   the `[Control Panel\Colors]` section of a `.theme` file.
+- An optional `[Fonts]` section holds the item fonts the scheme sets
+  (`MenuFont="Sans,9,bold"`, see Item fonts above). Fonts it does not list, or
+  that are not a family and a size from 6 to 36, are left as each program has
+  them.
 - A missing key, or a value that is not three numbers from 0 to 255, uses the
   Daytona Classic colour. A missing or unreadable file means Daytona Classic.
 - Files over 64 KiB are ignored.
