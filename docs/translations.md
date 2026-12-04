@@ -45,6 +45,12 @@ There are no translations other than English yet.
 Catalogs are kept without line numbers (`-locations none`) so that a code change
 does not touch every `.ts` file, and `-no-obsolete` drops strings that are gone.
 
+CI runs `update_translations` after the amd64 build and fails if any `.ts` file
+changes, so a pull request that adds, changes or removes a `tr()` string must
+also commit the updated catalogs. For English alone that only matters for
+strings with `%n`, whose plural forms `daytona_en.ts` holds, but it keeps every
+language's catalog in step with the source.
+
 ## Not translated yet
 
 - The data files: the Start menu folder names (`xdg/desktop-directories/*.directory`,
