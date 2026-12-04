@@ -100,6 +100,25 @@ private Q_SLOTS:
             apps + QStringLiteral("/browser.desktop"));
         QVERIFY(QuickLaunch::defaultApplication(QStringLiteral("text/plain")).isEmpty());
 
+        // A desktop's own list comes before the plain one in its directory,
+        // as Daytona's daytona-mimeapps.list sets the file manager (#93).
+        writeFile(apps + QStringLiteral("/daytona-mimeapps.list"),
+            "[Default Applications]\ntext/plain=files.desktop\n"
+            "x-scheme-handler/https=files.desktop\n");
+        writeFile(apps + QStringLiteral("/other-mimeapps.list"),
+            "[Default Applications]\ntext/plain=browser.desktop\n");
+        qputenv("XDG_CURRENT_DESKTOP", "Daytona");
+        QCOMPARE(QuickLaunch::defaultApplication(QStringLiteral("text/plain")),
+            apps + QStringLiteral("/files.desktop"));
+        QCOMPARE(QuickLaunch::defaultApplication(QStringLiteral("x-scheme-handler/https")),
+            apps + QStringLiteral("/files.desktop"));
+        qputenv("XDG_CURRENT_DESKTOP", "Other:Daytona");
+        QCOMPARE(QuickLaunch::defaultApplication(QStringLiteral("text/plain")),
+            apps + QStringLiteral("/browser.desktop"));
+        qunsetenv("XDG_CURRENT_DESKTOP");
+        QFile::remove(apps + QStringLiteral("/daytona-mimeapps.list"));
+        QFile::remove(apps + QStringLiteral("/other-mimeapps.list"));
+
         QTemporaryDir dir;
         const QString folder = dir.filePath(QStringLiteral("Quick Launch"));
         QVERIFY(QuickLaunch::seedFolder(folder));
