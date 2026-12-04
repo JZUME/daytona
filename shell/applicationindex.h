@@ -31,8 +31,21 @@ public:
     // Reads every .desktop file under dirs. A desktop-file ID found in an
     // earlier directory hides the same ID in later ones (even when the
     // earlier one is Hidden). Returns the entries to show, sorted by name.
-    static QList<DesktopEntry> scan(
-        const QStringList &dirs, const QString &desktopName, const QString &localeName);
+    // windowEntries, if given, receives every application entry that is not
+    // Hidden, shown or not, for iconForAppId().
+    static QList<DesktopEntry> scan(const QStringList &dirs, const QString &desktopName,
+        const QString &localeName, QList<DesktopEntry> *windowEntries = nullptr);
+
+    // The Icon of the application a window with this app id belongs to,
+    // matched as labwc matches it for title bars: the desktop-file ID, then
+    // StartupWMClass, exactly and then ignoring case, then the ID's last
+    // dotted part ("org.xfce.mousepad.desktop" for "mousepad"). Empty when
+    // nothing matches. App ids are untrusted; they are only compared.
+    static QString iconForAppId(const QList<DesktopEntry> &entries, const QString &appId);
+    QString iconForAppId(const QString &appId) const
+    {
+        return iconForAppId(m_windowEntries, appId);
+    }
 
     // Scans dirs in the background and keeps watching them for changes.
     // The Programs tree comes from the menu file findApplicationsMenu()
@@ -55,12 +68,14 @@ private:
     struct Result
     {
         QList<DesktopEntry> entries;
+        QList<DesktopEntry> windowEntries;
         XdgMenu menu;
     };
 
     QStringList m_dirs;
     XdgMenuPaths m_menuPaths;
     QList<DesktopEntry> m_entries;
+    QList<DesktopEntry> m_windowEntries;
     XdgMenu m_menu;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;

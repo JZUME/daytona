@@ -7,6 +7,7 @@
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QDragEnterEvent>
+#include <QFileInfo>
 #include <QStyle>
 
 namespace Daytona {
@@ -36,8 +37,16 @@ TaskButton::TaskButton(quint32 id, QWidget *parent)
     connect(&m_dragHoverTimer, &QTimer::timeout, this, &TaskButton::dragHoverActivated);
 }
 
-QIcon TaskButton::iconForAppId(const QString &appId)
+QIcon TaskButton::iconForAppId(const QString &appId, const QString &iconName)
 {
+    // Icon may be an absolute path (the Desktop Entry specification).
+    if (QFileInfo(iconName).isAbsolute()) {
+        const QIcon icon(iconName);
+        if (!icon.availableSizes().isEmpty())
+            return icon;
+    } else if (!iconName.isEmpty() && QIcon::hasThemeIcon(iconName)) {
+        return QIcon::fromTheme(iconName);
+    }
     // App ids are untrusted; they are only ever used as icon theme names.
     if (!appId.isEmpty()) {
         if (QIcon::hasThemeIcon(appId))
@@ -51,11 +60,12 @@ QIcon TaskButton::iconForAppId(const QString &appId)
     return QApplication::style()->standardIcon(QStyle::SP_TitleBarMenuButton);
 }
 
-void TaskButton::update(const Toplevel &toplevel)
+void TaskButton::update(const Toplevel &toplevel, const QString &iconName)
 {
-    if (toplevel.appId != m_appId || icon().isNull()) {
+    if (toplevel.appId != m_appId || iconName != m_iconName || icon().isNull()) {
         m_appId = toplevel.appId;
-        setIcon(iconForAppId(m_appId));
+        m_iconName = iconName;
+        setIcon(iconForAppId(m_appId, m_iconName));
     }
     // NT: the active window's button is latched down with bold text.
     const bool active = toplevel.activated && !toplevel.minimized;

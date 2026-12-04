@@ -2,6 +2,7 @@
 
 #include "tasklist.h"
 
+#include "applicationindex.h"
 #include "taskbutton.h"
 #include "toplevelmanager.h"
 #include "windowmenu.h"
@@ -57,6 +58,19 @@ void TaskList::setManager(ToplevelManager *manager)
     relayout();
 }
 
+void TaskList::setApplications(const ApplicationIndex *applications)
+{
+    m_applications = applications;
+    // The index is read in the background, and changes as applications are
+    // installed; buttons made before then pick up their icons now.
+    connect(applications, &ApplicationIndex::changed, this, [this] {
+        if (m_manager)
+            sync();
+    });
+    if (m_manager)
+        sync();
+}
+
 void TaskList::add(quint32 /*id*/)
 {
     sync();
@@ -107,7 +121,8 @@ void TaskList::sync()
         }
         Toplevel shown = *list.find(id);
         shown.activated = id == activeOwner;
-        button->update(shown);
+        button->update(
+            shown, m_applications ? m_applications->iconForAppId(shown.appId) : QString());
         m_buttons.append(button);
     }
     qDeleteAll(old);

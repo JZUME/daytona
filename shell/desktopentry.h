@@ -21,6 +21,7 @@ struct DesktopEntry
     QString exec;
     QString tryExec;
     QString workingDirectory; // "Path" key
+    QString startupWMClass; // "StartupWMClass" key: the window's app id
     bool terminal = false;
     bool noDisplay = false;
     bool hidden = false;

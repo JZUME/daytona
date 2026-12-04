@@ -246,6 +246,71 @@ private Q_SLOTS:
         QVERIFY(ids.contains(QStringLiteral("kde-konsole.desktop")));
     }
 
+    void iconForAppId()
+    {
+        const auto entry = [](const QString &id, const QString &icon, const QString &wmClass = {}) {
+            DesktopEntry e;
+            e.id = id;
+            e.icon = icon;
+            e.startupWMClass = wmClass;
+            return e;
+        };
+        const QList<DesktopEntry> entries {
+            entry(QStringLiteral("org.xfce.mousepad.desktop"), QStringLiteral("org.xfce.mousepad")),
+            entry(QStringLiteral("google-chrome.desktop"), QStringLiteral("google-chrome"),
+                QStringLiteral("Google-chrome")),
+            entry(QStringLiteral("firefox.desktop"), QStringLiteral("firefox")),
+            entry(QStringLiteral("Firefox.desktop"), QStringLiteral("other-firefox")),
+            entry(QStringLiteral("kde-konsole.desktop"), QStringLiteral("utilities-terminal")),
+            entry(QStringLiteral("noicon.desktop"), QString()),
+            entry(QStringLiteral("app.desktop"), QStringLiteral("/opt/app/icon.png")),
+        };
+        const auto icon = [&entries](const char *appId) {
+            return ApplicationIndex::iconForAppId(entries, QString::fromLatin1(appId));
+        };
+        // The desktop-file ID's last dotted part.
+        QCOMPARE(icon("mousepad"), QStringLiteral("org.xfce.mousepad"));
+        // The ID itself, exact before ignoring case.
+        QCOMPARE(icon("org.xfce.mousepad"), QStringLiteral("org.xfce.mousepad"));
+        QCOMPARE(icon("firefox"), QStringLiteral("firefox"));
+        QCOMPARE(icon("Firefox"), QStringLiteral("other-firefox"));
+        QCOMPARE(icon("FIREFOX"), QStringLiteral("firefox"));
+        // StartupWMClass.
+        QCOMPARE(icon("Google-chrome"), QStringLiteral("google-chrome"));
+        QCOMPARE(icon("kde-konsole"), QStringLiteral("utilities-terminal"));
+        QCOMPARE(icon("app"), QStringLiteral("/opt/app/icon.png"));
+        // No icon, no match, no app id.
+        QCOMPARE(icon("noicon"), QString());
+        QCOMPARE(icon("unknown"), QString());
+        QCOMPARE(icon(""), QString());
+    }
+
+    void scanKeepsWindowEntries()
+    {
+        QTemporaryDir dir;
+        const QString apps = dir.filePath(QStringLiteral("applications"));
+        QDir().mkpath(apps);
+        const auto write = [&apps](const char *name, const QByteArray &extra) {
+            QFile f(apps + QLatin1Char('/') + QLatin1String(name));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("[Desktop Entry]\nType=Application\nName=X\nExec=x\nIcon=x\n" + extra);
+        };
+        write("shown.desktop", {});
+        write("nodisplay.desktop", "NoDisplay=true\nStartupWMClass=Helper\n");
+        write("hidden.desktop", "Hidden=true\n");
+        QList<DesktopEntry> windowEntries;
+        const QList<DesktopEntry> entries = ApplicationIndex::scan(
+            { apps }, QStringLiteral("Daytona"), QStringLiteral("C"), &windowEntries);
+        QCOMPARE(entries.size(), 1);
+        QStringList ids;
+        for (const DesktopEntry &e : windowEntries)
+            ids << e.id;
+        ids.sort();
+        QCOMPARE(ids,
+            (QStringList { QStringLiteral("nodisplay.desktop"), QStringLiteral("shown.desktop") }));
+        QCOMPARE(windowEntries.first().startupWMClass, QStringLiteral("Helper"));
+    }
+
     void indexWatchesForChanges()
     {
         QTemporaryDir dir;

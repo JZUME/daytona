@@ -19,6 +19,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtConcurrent/QtConcurrentRun>
+#include <functional>
 
 Q_LOGGING_CATEGORY(lcApps, "daytona.applications", QtInfoMsg)
 
@@ -51,6 +52,7 @@ ApplicationIndex::ApplicationIndex(QObject *parent)
     connect(&m_scan, &QFutureWatcher<Result>::finished, this, [this] {
         Result result = m_scan.result();
         m_entries = result.entries;
+        m_windowEntries = result.windowEntries;
         m_menu = result.menu;
         qCDebug(lcApps) << "indexed" << m_entries.size() << "applications";
         watch();
@@ -71,8 +73,8 @@ QStringList ApplicationIndex::defaultDirectories()
     return dirs;
 }
 
-QList<DesktopEntry> ApplicationIndex::scan(
-    const QStringList &dirs, const QString &desktopName, const QString &localeName)
+QList<DesktopEntry> ApplicationIndex::scan(const QStringList &dirs, const QString &desktopName,
+    const QString &localeName, QList<DesktopEntry> *windowEntries)
 {
     QSet<QString> seen;
     QList<DesktopEntry> entries;
@@ -95,14 +97,47 @@ QList<DesktopEntry> ApplicationIndex::scan(
                 continue;
             seen.insert(id);
             std::optional<DesktopEntry> entry = DesktopEntry::parse(file, id, localeName);
-            if (entry && entry->shouldShow(desktopName))
+            if (!entry)
+                continue;
+            if (entry->shouldShow(desktopName))
                 entries.append(*entry);
+            if (windowEntries && entry->type == QLatin1String("Application") && !entry->hidden)
+                windowEntries->append(*entry);
         }
     }
     std::sort(entries.begin(), entries.end(), [](const DesktopEntry &a, const DesktopEntry &b) {
         return QString::localeAwareCompare(a.name, b.name) < 0;
     });
     return entries;
+}
+
+QString ApplicationIndex::iconForAppId(const QList<DesktopEntry> &entries, const QString &appId)
+{
+    if (appId.isEmpty())
+        return {};
+    const QString suffix = QStringLiteral(".desktop");
+    const auto baseName = [&suffix](const DesktopEntry &e) {
+        return e.id.endsWith(suffix) ? e.id.chopped(suffix.size()) : e.id;
+    };
+    const std::function<bool(const DesktopEntry &)> tests[] = {
+        [&](const DesktopEntry &e) { return baseName(e) == appId; },
+        [&](const DesktopEntry &e) { return e.startupWMClass == appId; },
+        [&](const DesktopEntry &e) { return baseName(e).compare(appId, Qt::CaseInsensitive) == 0; },
+        [&](const DesktopEntry &e) {
+            return e.startupWMClass.compare(appId, Qt::CaseInsensitive) == 0;
+        },
+        [&](const DesktopEntry &e) {
+            return baseName(e).section(QLatin1Char('.'), -1).compare(appId, Qt::CaseInsensitive)
+                == 0;
+        },
+    };
+    for (const auto &matches : tests) {
+        for (const DesktopEntry &e : entries) {
+            if (!e.icon.isEmpty() && matches(e))
+                return e.icon;
+        }
+    }
+    return {};
 }
 
 void ApplicationIndex::start(const QStringList &dirs, const XdgMenuPaths &menuPaths)
@@ -126,8 +161,10 @@ void ApplicationIndex::rescan()
         const QString desktop = QString::fromLatin1(DesktopName);
         const QString menuFile = findApplicationsMenu(menuPaths, prefix);
         qCDebug(lcApps) << "reading menu" << menuFile;
-        return Result { scan(dirs, desktop, locale),
-            loadXdgMenu(menuFile, menuPaths, desktop, locale) };
+        Result result;
+        result.entries = scan(dirs, desktop, locale, &result.windowEntries);
+        result.menu = loadXdgMenu(menuFile, menuPaths, desktop, locale);
+        return result;
     }));
 }
 

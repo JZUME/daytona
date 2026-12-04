@@ -24,11 +24,14 @@ public:
     explicit TaskButton(quint32 id, QWidget *parent = nullptr);
 
     quint32 id() const { return m_id; }
-    void update(const Toplevel &toplevel);
+    // iconName is the Icon of the window's application, if known (see
+    // ApplicationIndex::iconForAppId).
+    void update(const Toplevel &toplevel, const QString &iconName = {});
 
-    // The icon for an app id: the icon theme's icon of that name (or its
-    // last dotted part), else a generic application icon.
-    static QIcon iconForAppId(const QString &appId);
+    // The icon for a window: iconName (an icon theme name or an absolute
+    // path), else the icon theme's icon named as the app id (or its last
+    // dotted part), else a generic application icon.
+    static QIcon iconForAppId(const QString &appId, const QString &iconName = {});
 
     // How long a drag must stay over the button before its window is
     // brought forward.
@@ -59,6 +62,7 @@ private:
     quint32 m_id;
     QString m_title;
     QString m_appId;
+    QString m_iconName;
     QTimer m_dragHoverTimer;
     bool m_dragHovering = false;
 };

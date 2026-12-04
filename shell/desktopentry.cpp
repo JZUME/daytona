@@ -202,6 +202,7 @@ std::optional<DesktopEntry> DesktopEntry::parse(
     entry.exec = unescapeValue(values.value(QStringLiteral("Exec")));
     entry.tryExec = unescapeValue(values.value(QStringLiteral("TryExec")));
     entry.workingDirectory = unescapeValue(values.value(QStringLiteral("Path")));
+    entry.startupWMClass = values.value(QStringLiteral("StartupWMClass"));
     entry.terminal = isTrue(values.value(QStringLiteral("Terminal")));
     entry.noDisplay = isTrue(values.value(QStringLiteral("NoDisplay")));
     entry.hidden = isTrue(values.value(QStringLiteral("Hidden")));
