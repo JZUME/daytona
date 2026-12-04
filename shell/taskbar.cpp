@@ -62,6 +62,24 @@ Taskbar::Taskbar(QWidget *parent)
     // Windows 2000's Toolbars submenu, with its one toolbar Daytona has.
     QMenu *toolbars = m_menu->addMenu(tr("&Toolbars"));
     toolbars->setObjectName(QStringLiteral("toolbars"));
+    // The compositor may slide the menu to keep it on screen (it always does
+    // from a bottom taskbar) without Qt knowing, so Qt's own submenu position
+    // can be far off. Have the compositor place the submenu against its item
+    // instead, as the Start menu does: to the right, flipped left or slid
+    // up as needed.
+    connect(toolbars, &QMenu::aboutToShow, this, [this, toolbars] {
+        constexpr int SlideY = 2; // xdg_positioner constraint_adjustment
+        constexpr int FlipX = 4;
+        toolbars->winId();
+        QWindow *window = toolbars->windowHandle();
+        window->setProperty(
+            "_q_waylandPopupAnchorRect", m_menu->actionGeometry(toolbars->menuAction()));
+        window->setProperty(
+            "_q_waylandPopupAnchor", QVariant::fromValue(Qt::Edges(Qt::TopEdge | Qt::RightEdge)));
+        window->setProperty("_q_waylandPopupGravity",
+            QVariant::fromValue(Qt::Edges(Qt::BottomEdge | Qt::RightEdge)));
+        window->setProperty("_q_waylandPopupConstraintAdjustment", SlideY | FlipX);
+    });
     m_quickLaunchAction = toolbars->addAction(tr("&Quick Launch"));
     m_quickLaunchAction->setObjectName(QStringLiteral("quickLaunch"));
     m_quickLaunchAction->setCheckable(true);

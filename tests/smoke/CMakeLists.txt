@@ -85,6 +85,7 @@ daytona_add_smoke_test(smoke_taskbuttons smoke_taskbuttons.sh)
 daytona_add_smoke_test(smoke_taskdialog smoke_taskdialog.sh)
 daytona_add_smoke_test(smoke_taskbar_drag smoke_taskbar_drag.sh)
 daytona_add_smoke_test(smoke_arrange smoke_arrange.sh)
+daytona_add_smoke_test(smoke_taskbar_toolbars smoke_taskbar_toolbars.sh)
 daytona_add_smoke_test(smoke_startmenu smoke_startmenu.sh)
 daytona_add_smoke_test(smoke_desktop_icons smoke_desktop_icons.sh)
 # the Effects tab's Use large icons, followed while the shell runs.
