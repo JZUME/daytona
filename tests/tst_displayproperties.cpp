@@ -380,6 +380,35 @@ private Q_SLOTS:
         QCOMPARE(preview.itemAt(QPoint(12, 50)), AppearanceItem::InactiveWindowBorder);
     }
 
+    void previewTitleBarsFitTheirFont()
+    {
+        // The active window's title bar starts 34 pixels down; at the
+        // default font it is 16 pixels tall.
+        AppearancePreview preview;
+        preview.resize(preview.sizeHint());
+        preview.grab();
+        QCOMPARE(preview.itemAt(QPoint(60, 49)), AppearanceItem::ActiveTitleBar);
+        QVERIFY(preview.itemAt(QPoint(60, 50)) != AppearanceItem::ActiveTitleBar);
+
+        // A larger title font makes taller bars, and larger caption buttons
+        // (#95).
+        ItemFont large;
+        large.family = preview.font().family();
+        large.pointSize = 16;
+        large.bold = true;
+        large.italic = true;
+        preview.setFonts({ { QStringLiteral("CaptionFont"), large } });
+        preview.grab();
+        const int height = QFontMetrics(large.font()).height() + 2;
+        QVERIFY(height > 16);
+        QCOMPARE(preview.itemAt(QPoint(60, 34 + height - 1)), AppearanceItem::ActiveTitleBar);
+        QVERIFY(preview.itemAt(QPoint(60, 34 + height)) != AppearanceItem::ActiveTitleBar);
+        // The active window is 250 wide from x 20: its bar ends at 265, and
+        // its buttons fill the bar's height less 2 pixels each side.
+        QCOMPARE(preview.itemAt(QPoint(262, 34 + height - 3)), AppearanceItem::ThreeDObjects);
+        QCOMPARE(preview.itemAt(QPoint(262, 34 + height - 2)), AppearanceItem::ActiveTitleBar);
+    }
+
     void saveAndDeleteSchemes()
     {
         QTemporaryDir dir;
