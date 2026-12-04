@@ -472,6 +472,7 @@ int main(int argc, char *argv[])
     placeIcons.start();
     Daytona::ApplicationIndex applications;
     applications.start();
+    taskbar.taskList()->setApplications(&applications);
     Daytona::StartMenu startMenu(&applications, &settings);
     startMenu.setEdge(taskbar.edge());
     // An auto-hidden taskbar stays shown while the Start menu is open.

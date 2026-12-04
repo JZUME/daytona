@@ -12,6 +12,7 @@ class QToolButton;
 
 namespace Daytona {
 
+class ApplicationIndex;
 class TaskButton;
 class ToplevelManager;
 
@@ -25,6 +26,8 @@ public:
     explicit TaskList(QWidget *parent = nullptr);
 
     void setManager(ToplevelManager *manager);
+    // Where window buttons find their application's icon.
+    void setApplications(const ApplicationIndex *applications);
 
     // On a vertical taskbar the buttons are stacked, full width, one per
     // row, as NT does.
@@ -60,6 +63,7 @@ private:
     void relayoutVertical();
 
     ToplevelManager *m_manager = nullptr;
+    const ApplicationIndex *m_applications = nullptr;
     QList<TaskButton *> m_buttons; // launch order
     TaskLayout m_layout;
     int m_page = 0;
