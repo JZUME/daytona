@@ -96,9 +96,25 @@ namespace {
     }
 
     // A small NT window frame: raised border, title bar and caption text.
-    QRect titleBarOf(const QRect &window)
+    // The title bar is 16 pixels tall, or taller to fit a larger title font,
+    // as real title bars grow.
+    int titleHeightFor(const QFont &titleFont)
     {
-        return { window.left() + 4, window.top() + 4, window.width() - 8, 16 };
+        return std::max(16, QFontMetrics(titleFont).height() + 2);
+    }
+
+    QRect titleBarOf(const QRect &window, int titleHeight)
+    {
+        return { window.left() + 4, window.top() + 4, window.width() - 8, titleHeight };
+    }
+
+    // The three caption buttons, right to left from the title bar's right.
+    QRect captionButtonsOf(const QRect &titleBar)
+    {
+        const int height = titleBar.height() - 4;
+        const int width = height + 1;
+        const int all = 3 * (width + 2);
+        return { titleBar.right() - 2 - all, titleBar.top() + 2, all, height };
     }
 
     QRect drawWindow(QPainter *painter, const QRect &rect, const QString &title, bool active,
@@ -106,16 +122,22 @@ namespace {
     {
         painter->fillRect(rect, colourOf(c, active ? "ActiveBorder" : "InactiveBorder"));
         Bevel::raised(painter, rect, pal);
-        const QRect titleBar = titleBarOf(rect);
+        const QRect titleBar = titleBarOf(rect, titleHeightFor(titleFont));
         painter->fillRect(titleBar, titleBarBrush(c, active, titleBar));
+        const QRect buttons = captionButtonsOf(titleBar);
         painter->save();
         painter->setFont(titleFont);
         painter->setPen(colourOf(c, active ? "TitleText" : "InactiveTitleText"));
-        painter->drawText(titleBar.adjusted(3, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, title);
+        // A title too long for the bar ends in an ellipsis before the buttons.
+        const QRect text(titleBar.left() + 3, titleBar.top(),
+            buttons.left() - 2 - (titleBar.left() + 3), titleBar.height());
+        painter->drawText(text, Qt::AlignVCenter | Qt::AlignLeft,
+            QFontMetrics(titleFont).elidedText(title, Qt::ElideRight, text.width()));
         painter->restore();
-        // The caption buttons.
+        const int step = buttons.width() / 3;
         for (int i = 0; i < 3; ++i) {
-            const QRect button(titleBar.right() - 2 - (3 - i) * 15, titleBar.top() + 2, 13, 12);
+            const QRect button(
+                buttons.left() + i * step, buttons.top(), step - 2, buttons.height());
             painter->fillRect(button, colourOf(c, "ButtonFace"));
             Bevel::raised(painter, button, pal);
         }
@@ -414,11 +436,12 @@ void AppearancePreview::paintEvent(QPaintEvent *)
     };
     const QFont caption = itemFont("CaptionFont");
     // A window's border, then its title bar and caption buttons on top.
-    const auto addWindow = [this](const QRect &window, bool active) {
-        const QRect title = titleBarOf(window);
+    const int titleHeight = titleHeightFor(caption);
+    const auto addWindow = [this, titleHeight](const QRect &window, bool active) {
+        const QRect title = titleBarOf(window, titleHeight);
         m_areas.append({ window, active ? I::ActiveWindowBorder : I::InactiveWindowBorder });
         m_areas.append({ title, active ? I::ActiveTitleBar : I::InactiveTitleBar });
-        m_areas.append({ QRect(title.right() - 46, title.top() + 2, 45, 12), I::ThreeDObjects });
+        m_areas.append({ captionButtonsOf(title), I::ThreeDObjects });
     };
 
     // Inactive window behind.
@@ -474,8 +497,9 @@ void AppearancePreview::paintEvent(QPaintEvent *)
         Bevel::raised(&painter, arrow, pal);
     }
 
-    // A message box in front.
-    const QRect box(130, 96, 160, 64);
+    // A message box in front, growing upwards with a taller title bar.
+    const int taller = titleHeight - 16;
+    const QRect box(130, 96 - taller, 160, 64 + taller);
     const QRect boxArea
         = drawWindow(&painter, box, tr("Message Box"), true, m_colours, pal, caption);
     addWindow(box, true);
