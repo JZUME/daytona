@@ -83,20 +83,29 @@ namespace {
         return file.error() == QFile::NoError;
     }
 
-    // mimeapps.list and defaults.list, most important first (the
-    // freedesktop MIME applications spec, without desktop-specific files).
+    // The freedesktop MIME applications spec's lists, most important first:
+    // in each directory, $desktop-mimeapps.list for each desktop in
+    // XDG_CURRENT_DESKTOP (Daytona sets its own defaults in
+    // daytona-mimeapps.list), then mimeapps.list; defaults.list last.
     QStringList mimeAppsLists()
     {
+        QStringList names;
+        for (const QString &desktop :
+            qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(QLatin1Char(':'), Qt::SkipEmptyParts))
+            names << desktop.toLower() + QStringLiteral("-mimeapps.list");
+        names << QStringLiteral("mimeapps.list");
         QStringList lists;
-        const QString configHome
-            = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
-        lists << configHome + QStringLiteral("/mimeapps.list");
+        const auto add = [&lists, &names](const QString &dir) {
+            for (const QString &name : std::as_const(names))
+                lists << dir + QLatin1Char('/') + name;
+        };
+        add(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation));
         for (const QString &dir :
             QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation).mid(1))
-            lists << dir + QStringLiteral("/mimeapps.list");
+            add(dir);
         for (const QString &dir :
             QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation)) {
-            lists << dir + QStringLiteral("/applications/mimeapps.list");
+            add(dir + QStringLiteral("/applications"));
             lists << dir + QStringLiteral("/applications/defaults.list");
         }
         return lists;
