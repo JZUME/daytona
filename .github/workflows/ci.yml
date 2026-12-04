@@ -138,6 +138,20 @@ jobs:
           DAYTONA_CMAKE_ARGS: ${{ matrix.arch == 'amd64' && '-DDAYTONA_WERROR=ON -DDAYTONA_SMOKE_PREFIX=/usr' || '' }}
         run: dpkg-buildpackage -us -uc -b
 
+      # Every catalog must match the source: a new or changed tr() string
+      # (or one with %n, which daytona_en.ts gives English plural forms) needs
+      # `cmake --build <build> --target update_translations` and the updated
+      # .ts files committed (docs/translations.md).
+      - name: Translations up to date
+        if: needs.changes.outputs.build == 'true' && matrix.arch == 'amd64'
+        working-directory: daytona
+        run: |
+          cmake --build obj-x86_64-linux-gnu --target update_translations
+          git diff --exit-code -- translations/ || {
+            echo "::error::Translation catalogs are out of date; run the update_translations target and commit translations/" >&2
+            exit 1
+          }
+
       - name: Lintian
         if: needs.changes.outputs.build == 'true'
         run: lintian --fail-on error --info daytona_*.deb daytona-chicago95_*.deb daytona-greeter_*.deb
