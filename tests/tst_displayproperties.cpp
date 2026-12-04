@@ -15,6 +15,7 @@
 #include <QFontComboBox>
 #include <QImage>
 #include <QLabel>
+#include <QLayout>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -965,6 +966,13 @@ private Q_SLOTS:
             || dialog.monitorArrangement()->parentWidget()->isHidden());
         QVERIFY(dialog.primaryBox()->isHidden());
         QVERIFY(dialog.extendBox()->isHidden());
+        // The controls start at the top of the page, not below the space
+        // the diagram would take (#96).
+        QWidget *area = dialog.desktopAreaSlider()->parentWidget();
+        QWidget *page = area->parentWidget();
+        page->resize(400, 400);
+        page->layout()->activate();
+        QVERIFY2(area->y() < 20, qPrintable(QString::number(area->y())));
     }
 
     void twoScreensArrangement()

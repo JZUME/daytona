@@ -1548,6 +1548,10 @@ void DisplayPropertiesDialog::prepareMonitors()
 
     const bool several = m_monitors.size() > 1;
     m_arrangementBox->setVisible(several);
+    // With one monitor the Settings tab starts with its controls, as NT's
+    // did, not with the hidden diagram's share of the spare height.
+    if (auto *grid = qobject_cast<QGridLayout *>(m_arrangementBox->parentWidget()->layout()))
+        grid->setRowStretch(0, several ? 1 : 0);
     m_primaryBox->setVisible(several);
     m_extend->setVisible(several);
     m_display->clear();
