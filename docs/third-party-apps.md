@@ -164,7 +164,9 @@ applications above), and the session uses it for folders and searching.
   (`pcmanfm-qt --desktop`). Daytona's desktop is its own, so this must not
   run: LXQt's autostart entry for it (`lxqt-desktop.desktop`) is
   `OnlyShowIn=LXQt` and does not start in the Daytona session, and Daytona
-  never starts it.
+  never starts it. Its Desktop preferences (`pcmanfm-qt-desktop-pref.desktop`)
+  only change that desktop, so Daytona leaves them out of the Start menu and
+  the Control Panel.
 
 ## Autostart applications
 

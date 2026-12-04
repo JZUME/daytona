@@ -38,7 +38,8 @@ struct DesktopEntry
 
     // Whether the Start menu should list this entry, for a desktop named
     // desktopName ("Daytona"). Checks Type, NoDisplay, Hidden, OnlyShowIn,
-    // NotShowIn and TryExec.
+    // NotShowIn and TryExec, and leaves out the few entries that configure
+    // what Daytona replaces (PCManFM-Qt's desktop mode).
     bool shouldShow(const QString &desktopName) const;
 
     // Expands Exec field codes into a program and arguments, without any

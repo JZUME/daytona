@@ -256,6 +256,13 @@ bool DesktopEntry::shouldShow(const QString &desktopName) const
         return false;
     if (notShowIn.contains(desktopName))
         return false;
+    // Settings for parts of other desktops that Daytona draws itself, so
+    // changing them does nothing here; they carry no NotShowIn of their own.
+    // PCManFM-Qt's Desktop preferences are for its --desktop mode (#94).
+    if (desktopName == QLatin1String("Daytona")
+        && id == QLatin1String("pcmanfm-qt-desktop-pref.desktop")) {
+        return false;
+    }
     if (!tryExec.isEmpty()) {
         if (QFileInfo(tryExec).isAbsolute()) {
             if (!QFileInfo(tryExec).isExecutable())

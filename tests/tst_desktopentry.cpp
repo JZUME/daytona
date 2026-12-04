@@ -140,6 +140,12 @@ private Q_SLOTS:
         DesktopEntry notHere = e;
         notHere.notShowIn = { QStringLiteral("Daytona") };
         QVERIFY(!notHere.shouldShow(QStringLiteral("Daytona")));
+
+        // PCManFM-Qt's Desktop preferences do nothing to Daytona's desktop.
+        DesktopEntry desktopPref = e;
+        desktopPref.id = QStringLiteral("pcmanfm-qt-desktop-pref.desktop");
+        QVERIFY(!desktopPref.shouldShow(QStringLiteral("Daytona")));
+        QVERIFY(desktopPref.shouldShow(QStringLiteral("LXQt")));
     }
 
     void tryExec()
