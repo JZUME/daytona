@@ -915,18 +915,19 @@ void DesktopIconView::keyPressEvent(QKeyEvent *event)
     QWidget::keyPressEvent(event);
 }
 
+// Not QWidget's handlers: they repaint the whole desktop, which delays a
+// context menu by a frame (opening it takes the focus). Only the focused
+// icon and its full label change.
 void DesktopIconView::focusInEvent(QFocusEvent *event)
 {
-    const QRegion before = stateRegion();
-    QWidget::focusInEvent(event);
-    repaintState(before);
+    event->accept();
+    repaintState(stateRegion());
 }
 
 void DesktopIconView::focusOutEvent(QFocusEvent *event)
 {
-    const QRegion before = stateRegion();
-    QWidget::focusOutEvent(event);
-    repaintState(before);
+    event->accept();
+    repaintState(stateRegion());
 }
 
 void DesktopIconView::resizeEvent(QResizeEvent *event)
