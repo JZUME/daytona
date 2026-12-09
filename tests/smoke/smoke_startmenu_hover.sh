@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Pointing at Start menu items opens their submenus, also after the pointer
-# has been inside another submenu (Qt gives an open submenu every mouse
+# has been inside another submenu, and a quick diagonal move into an open
+# submenu keeps it open although it crosses another item (Qt gives an open submenu every mouse
 # event; the Start menu must take back the ones over itself). Drives a
 # virtual pointer with wlrctl.
 set -euo pipefail
@@ -14,6 +15,7 @@ top=$((height - 28))
 # y = top - 225. Their centres:
 documents=$((top - 171))
 settings=$((top - 135))
+find=$((top - 99))
 run=$((top - 63))
 
 # Pointer moves are relative; start from the top-left corner.
@@ -38,6 +40,20 @@ pointer_to 20 $((top + 14))
 wlrctl pointer click left
 # Open: the banner.
 wait_for_pixels 15 10 $((top - 20)) '#808080'
+
+# A quick diagonal move from Settings into its open submenu crosses Find.
+# Passing over Find only highlights it: once the pointer is in the submenu,
+# Settings is highlighted again, and stays so after the submenu delay.
+pointer_to 90 "$settings"
+wait_for_pixels 5 130 $((settings + 12)) '#000080'
+sleep 0.6
+for i in $(seq 10); do
+    wlrctl pointer move 12 4
+    sleep 0.01
+done
+wait_for_pixels 5 130 $((settings + 12)) '#000080' 130 $((find + 12)) '#c0c0c0'
+sleep 1
+wait_for_pixels 1 130 $((settings + 12)) '#000080' 130 $((find + 12)) '#c0c0c0'
 
 # Settings opens its submenu; go into it, then back and up to Documents.
 pointer_to 90 "$settings"

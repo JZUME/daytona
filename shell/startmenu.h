@@ -119,6 +119,7 @@ private:
     void activate(int index, bool fromKeyboard);
     void openSubmenu(int index, bool selectFirst);
     void closeSubmenu();
+    void returnToOpenSubmenu();
     void runCommand(const QString &command, const QString &what);
     static void launchEntry(const DesktopEntry &entry);
 
