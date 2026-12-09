@@ -145,8 +145,15 @@ StartMenu::StartMenu(ApplicationIndex *index, Settings *settings, QWidget *paren
     m_submenuDelay.setSingleShot(true);
     m_submenuDelay.setInterval(
         style()->styleHint(QStyle::SH_Menu_SubMenuPopupDelay, nullptr, this));
+    // The same delay closes an open submenu when another item is pointed
+    // at, as in NT: passing over items on the way into a submenu only
+    // highlights them, so a diagonal move into the submenu keeps it open.
     connect(&m_submenuDelay, &QTimer::timeout, this, [this] {
-        if (m_current >= 0 && m_items[m_current].submenu)
+        const bool opens
+            = m_current >= 0 && m_items[m_current].submenu && m_items[m_current].enabled;
+        if (m_openSubmenu && (!opens || m_openSubmenu != m_items[m_current].submenu))
+            closeSubmenu();
+        if (opens)
             openSubmenu(m_current, false);
     });
 
@@ -325,10 +332,29 @@ void StartMenu::hoverAt(const QPoint &pos)
     if (index < 0 || index == m_current)
         return;
     setCurrent(index);
-    if (m_openSubmenu && m_openSubmenu != m_items[index].submenu)
-        closeSubmenu();
-    if (m_items[index].submenu && m_items[index].enabled)
+    if (m_openSubmenu) {
+        // Back on the open submenu's own item: nothing to close. Anything
+        // else closes it, but only once the pointer rests there.
+        if (m_openSubmenu == m_items[index].submenu)
+            m_submenuDelay.stop();
+        else
+            m_submenuDelay.start();
+    } else if (m_items[index].submenu && m_items[index].enabled) {
         m_submenuDelay.start();
+    }
+}
+
+void StartMenu::returnToOpenSubmenu()
+{
+    // The pointer reached the open submenu (or left both menus) before the
+    // delay closed it: it stays open, and its item is highlighted again.
+    m_submenuDelay.stop();
+    for (int i = 0; i < m_items.size(); ++i) {
+        if (m_items[i].submenu && m_items[i].submenu == m_openSubmenu) {
+            setCurrent(i);
+            return;
+        }
+    }
 }
 
 void StartMenu::mousePressEvent(QMouseEvent *event)
@@ -360,9 +386,12 @@ void StartMenu::releaseAt(const QPoint &pos)
 void StartMenu::leaveEvent(QEvent *)
 {
     // Left the menu before a submenu opened: it no longer opens.
-    m_submenuDelay.stop();
-    if (!m_openSubmenu)
+    if (m_openSubmenu)
+        returnToOpenSubmenu();
+    else {
+        m_submenuDelay.stop();
         setCurrent(-1);
+    }
 }
 
 void StartMenu::keyPressEvent(QKeyEvent *event)
@@ -477,6 +506,11 @@ bool StartMenu::eventFilter(QObject *watched, QEvent *event)
                     releaseAt(pos);
                 return true;
             }
+            if (event->type() == QEvent::MouseMove && m_submenuDelay.isActive())
+                returnToOpenSubmenu();
+        } else if (event->type() == QEvent::MouseMove && watched == m_openSubmenu
+            && m_submenuDelay.isActive()) {
+            returnToOpenSubmenu();
         }
     }
     // Escape or Left in a first-level submenu returns to the Start menu.
