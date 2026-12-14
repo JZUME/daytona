@@ -4,28 +4,35 @@
 
 #include "applicationindex.h"
 #include "desktopentry.h"
+#include "programproperties.h"
 #include "settings.h"
 
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QLabel>
+#include <QListWidget>
 #include <QLoggingCategory>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QPainter>
+#include <QPushButton>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
 #include <QToolButton>
 #include <QUrl>
+#include <QVBoxLayout>
 #include <algorithm>
 
 Q_LOGGING_CATEGORY(lcQuickLaunch, "daytona.quicklaunch", QtInfoMsg)
@@ -147,6 +154,16 @@ QuickLaunch::QuickLaunch(QWidget *parent)
     m_overflow->setPopupMode(QToolButton::InstantPopup);
     m_overflow->setMenu(m_overflowMenu);
     m_overflow->hide();
+    // A right click there gives a shortcut's menu, as on its button.
+    m_overflowMenu->installEventFilter(this);
+
+    QAction *add = new QAction(tr("Add &Program..."), this);
+    add->setObjectName(QStringLiteral("quickLaunchAddProgram"));
+    connect(add, &QAction::triggered, this, &QuickLaunch::chooseProgram);
+    QAction *openFolderAction = new QAction(tr("Open &Folder"), this);
+    openFolderAction->setObjectName(QStringLiteral("quickLaunchOpenFolder"));
+    connect(openFolderAction, &QAction::triggered, this, &QuickLaunch::openFolder);
+    m_toolbarActions = { add, openFolderAction };
 
     setVertical(false);
 }
@@ -382,6 +399,7 @@ void QuickLaunch::layoutButtons()
         } else {
             QAction *action = m_overflowMenu->addAction(item.icon, item.name);
             const QString fileName = item.fileName;
+            action->setData(fileName);
             connect(action, &QAction::triggered, this, [this, fileName] { open(fileName); });
         }
     }
@@ -556,13 +574,15 @@ bool QuickLaunch::open(const QString &fileName)
     return ok;
 }
 
-void QuickLaunch::showItemMenu(const QString &fileName, const QPoint &globalPos)
+bool QuickLaunch::showItemMenu(const QString &fileName, const QPoint &globalPos)
 {
     QMenu menu(this);
     QAction *openAction = menu.addAction(tr("&Open"));
     menu.setDefaultAction(openAction);
     menu.addSeparator();
     QAction *deleteAction = menu.addAction(tr("&Delete"));
+    menu.addSeparator();
+    QAction *propertiesAction = menu.addAction(tr("P&roperties"));
     QAction *chosen = menu.exec(globalPos);
     if (chosen == openAction) {
         open(fileName);
@@ -573,6 +593,90 @@ void QuickLaunch::showItemMenu(const QString &fileName, const QPoint &globalPos)
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if (answer == QMessageBox::Yes && !removeItem(fileName))
             QMessageBox::critical(nullptr, name, tr("Cannot delete '%1'.").arg(name));
+    } else if (chosen == propertiesAction) {
+        showProperties(fileName);
+    }
+    return chosen != nullptr;
+}
+
+void QuickLaunch::showProperties(const QString &fileName)
+{
+    QIcon icon;
+    for (const Item &item : std::as_const(m_items)) {
+        if (item.fileName == fileName)
+            icon = item.icon;
+    }
+    ProgramPropertiesDialog::open(
+        ProgramPropertiesDialog::fromFile(QDir(m_folder).filePath(fileName), icon));
+}
+
+QString QuickLaunch::addProgram(const DesktopEntry &entry)
+{
+    const QStringList added
+        = addFiles({ QUrl::fromLocalFile(entry.filePath) }, int(m_items.size()));
+    return added.value(0);
+}
+
+bool QuickLaunch::hasProgram(const DesktopEntry &entry) const
+{
+    return !entry.filePath.isEmpty() && fileNames().contains(QFileInfo(entry.filePath).fileName());
+}
+
+void QuickLaunch::chooseProgram()
+{
+    QDialog dialog;
+    dialog.setWindowTitle(tr("Add Program"));
+    auto *label = new QLabel(tr("&Choose a program to add to the Quick Launch toolbar:"), &dialog);
+    auto *list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("programs"));
+    list->setIconSize(QSize(16, 16));
+    label->setBuddy(list);
+    const QList<DesktopEntry> entries = m_index ? m_index->entries() : QList<DesktopEntry>();
+    for (const DesktopEntry &entry : entries) {
+        auto *item = new QListWidgetItem(
+            iconNamed(entry.icon, QStringLiteral("application-x-executable")), entry.name, list);
+        item->setData(Qt::UserRole, entry.filePath);
+        // Already on the toolbar: shown, but not offered again.
+        if (hasProgram(entry))
+            item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
+    }
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    QPushButton *ok = buttons->button(QDialogButtonBox::Ok);
+    ok->setEnabled(false);
+    connect(list, &QListWidget::currentItemChanged, ok, [ok](QListWidgetItem *current) {
+        ok->setEnabled(current && (current->flags() & Qt::ItemIsEnabled));
+    });
+    connect(list, &QListWidget::itemActivated, &dialog, [&dialog](QListWidgetItem *item) {
+        if (item->flags() & Qt::ItemIsEnabled)
+            dialog.accept();
+    });
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->addWidget(label);
+    layout->addWidget(list);
+    layout->addWidget(buttons);
+    dialog.resize(320, 360);
+    if (dialog.exec() != QDialog::Accepted || !list->currentItem())
+        return;
+    const QString path = list->currentItem()->data(Qt::UserRole).toString();
+    for (const DesktopEntry &entry : entries) {
+        if (entry.filePath == path) {
+            if (addProgram(entry).isEmpty())
+                QMessageBox::critical(nullptr, tr("Add Program"),
+                    tr("Cannot add '%1' to the Quick Launch toolbar.").arg(entry.name));
+            return;
+        }
+    }
+}
+
+void QuickLaunch::openFolder()
+{
+    if (m_folder.isEmpty() || !QDir().mkpath(m_folder)
+        || !startProgram(QStringLiteral("xdg-open"), { m_folder })) {
+        qCWarning(lcQuickLaunch) << "Cannot open" << m_folder;
+        QMessageBox::critical(
+            nullptr, tr("Quick Launch"), tr("Cannot open the Quick Launch folder."));
     }
 }
 
@@ -584,6 +688,23 @@ void QuickLaunch::contextMenuEvent(QContextMenuEvent *event)
 
 bool QuickLaunch::eventFilter(QObject *watched, QEvent *event)
 {
+    // The » menu: a right click never opens a shortcut there (QMenu would
+    // trigger on any button's release); it shows the shortcut's menu.
+    if (watched == m_overflowMenu
+        && (event->type() == QEvent::MouseButtonPress
+            || event->type() == QEvent::MouseButtonRelease)) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() != Qt::RightButton)
+            return QWidget::eventFilter(watched, event);
+        if (event->type() == QEvent::MouseButtonPress) {
+            QAction *action = m_overflowMenu->actionAt(mouse->position().toPoint());
+            const QString fileName = action ? action->data().toString() : QString();
+            // Something chosen: the » menu closes too, as NT's menus did.
+            if (!fileName.isEmpty() && showItemMenu(fileName, mouse->globalPosition().toPoint()))
+                m_overflowMenu->hide();
+        }
+        return true;
+    }
     auto *button = qobject_cast<QToolButton *>(watched);
     const QString fileName = button ? button->property("quickLaunchFile").toString() : QString();
     if (fileName.isEmpty())

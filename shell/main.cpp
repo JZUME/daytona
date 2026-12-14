@@ -24,6 +24,7 @@
 #include "notificationservice.h"
 #include "outputmanager.h"
 #include "printscreen.h"
+#include "quicklaunch.h"
 #include "rundialog.h"
 #include "screenchooser.h"
 #include "screenlock.h"
@@ -473,8 +474,10 @@ int main(int argc, char *argv[])
     Daytona::ApplicationIndex applications;
     applications.start();
     taskbar.taskList()->setApplications(&applications);
+    taskbar.quickLaunch()->setApplicationIndex(&applications);
     Daytona::StartMenu startMenu(&applications, &settings);
     startMenu.setEdge(taskbar.edge());
+    startMenu.setQuickLaunch(taskbar.quickLaunch());
     // An auto-hidden taskbar stays shown while the Start menu is open.
     taskbar.setKeepShown([&startMenu] { return startMenu.isVisible(); });
     QObject::connect(

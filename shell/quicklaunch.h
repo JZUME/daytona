@@ -6,20 +6,24 @@
 #include <QList>
 #include <QWidget>
 
+class QAction;
 class QFileSystemWatcher;
 class QMenu;
 class QToolButton;
 
 namespace Daytona {
 
+class ApplicationIndex;
+struct DesktopEntry;
 class Settings;
 
 // Windows 2000's Quick Launch toolbar: small program icons between the
 // Start button and the window buttons, Show Desktop first. Its shortcuts
 // are the files in a folder (defaultFolder()): .desktop files, copied there
-// or made when something is dropped on the toolbar. Click opens one, as the
-// Start menu does; the right-click menu opens or deletes it; dragging moves
-// it. Icons that do not fit go in a » menu at the end.
+// or made when something is dropped on the toolbar or added from the Start
+// menu or the toolbar's own menu. Click opens one, as the Start menu does;
+// the right-click menu opens or deletes it or shows its properties; dragging
+// moves it. Icons that do not fit go in a » menu at the end.
 class QuickLaunch : public QWidget
 {
     Q_OBJECT
@@ -39,6 +43,8 @@ public:
     void setFolder(const QString &folder);
     // The order of the shortcuts is kept here.
     void setSettings(Settings *settings);
+    // The installed programs Add Program... offers.
+    void setApplicationIndex(ApplicationIndex *index) { m_index = index; }
 
     // Creates the folder, with the file manager and web browser (the
     // defaults in mimeapps.list, if they are installed), when it does not
@@ -67,6 +73,18 @@ public:
     bool removeItem(const QString &fileName);
     // Opens a shortcut as the Start menu does.
     bool open(const QString &fileName);
+    // Adds a program at the end. Returns the new shortcut's file name, or
+    // nothing if it could not be added.
+    QString addProgram(const DesktopEntry &entry);
+    // Whether a copy of the program's .desktop file is already here.
+    bool hasProgram(const DesktopEntry &entry) const;
+    // Add Program...: picks an installed program to add.
+    void chooseProgram();
+    // Open Folder: the folder in the file manager, for adding anything else.
+    void openFolder();
+    // Add Program... and Open Folder, for the top of the taskbar's menu
+    // when it is opened on the toolbar, as Windows XP did.
+    QList<QAction *> toolbarActions() const { return m_toolbarActions; }
 
     // The buttons shown now: Show Desktop first, then the shortcuts that
     // fit. The others are in the overflow menu.
@@ -109,11 +127,15 @@ private:
     void layoutButtons();
     // The number of buttons (Show Desktop included) that fit in length.
     int fittingButtons(int length) const;
-    void showItemMenu(const QString &fileName, const QPoint &globalPos);
+    // Returns whether an item was chosen.
+    bool showItemMenu(const QString &fileName, const QPoint &globalPos);
+    void showProperties(const QString &fileName);
     void startDrag(QToolButton *button);
 
     QString m_folder;
     Settings *m_settings = nullptr;
+    ApplicationIndex *m_index = nullptr;
+    QList<QAction *> m_toolbarActions;
     QFileSystemWatcher *m_watcher;
     bool m_vertical = false;
     bool m_locked = true;

@@ -1,0 +1,12 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Start > Programs for smoke_startmenu_context: one program, so its place
+     in the menu is known. -->
+<Menu>
+  <Name>Applications</Name>
+  <DefaultAppDirs/>
+  <Include>
+    <Filename>daytona-smoke-program.desktop</Filename>
+  </Include>
+</Menu>

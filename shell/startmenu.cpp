@@ -6,6 +6,9 @@
 #include "bevel.h"
 #include "clickcatcher.h"
 #include "daytonastyle.h"
+#include "desktopfiles.h"
+#include "programproperties.h"
+#include "quicklaunch.h"
 #include "recentdocuments.h"
 #include "settings.h"
 #include "systemlogo.h"
@@ -21,10 +24,12 @@
 #include <QMimeDatabase>
 #include <QPainter>
 #include <QProcess>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QStyle>
 #include <QStyleOptionMenuItem>
 #include <QWindow>
+#include <algorithm>
 
 Q_LOGGING_CATEGORY(lcStartMenu, "daytona.startmenu", QtInfoMsg)
 
@@ -37,8 +42,10 @@ namespace {
     constexpr int ReopenGuardMs = 250;
 
     // xdg_positioner constraint adjustments.
+    constexpr int SlideX = 1;
     constexpr int SlideY = 2;
     constexpr int FlipX = 4;
+    constexpr int FlipY = 8;
 
     QIcon themeIcon(const char *name)
     {
@@ -359,12 +366,15 @@ void StartMenu::returnToOpenSubmenu()
 
 void StartMenu::mousePressEvent(QMouseEvent *event)
 {
-    pressAt(event->position().toPoint());
+    // Only the left button chooses (or opens) anything.
+    if (event->button() == Qt::LeftButton)
+        pressAt(event->position().toPoint());
 }
 
 void StartMenu::mouseReleaseEvent(QMouseEvent *event)
 {
-    releaseAt(event->position().toPoint());
+    if (event->button() == Qt::LeftButton)
+        releaseAt(event->position().toPoint());
 }
 
 void StartMenu::pressAt(const QPoint &pos)
@@ -485,6 +495,26 @@ void StartMenu::closeSubmenu()
 
 bool StartMenu::eventFilter(QObject *watched, QEvent *event)
 {
+    // QMenu triggers an action on the release of any button. A right click
+    // never chooses anything here: on a program it gives the program's menu,
+    // and anywhere else it does nothing.
+    if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonRelease
+        || event->type() == QEvent::MouseButtonDblClick) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() != Qt::LeftButton) {
+            auto *menu = qobject_cast<QMenu *>(watched);
+            const QPoint pos = mouse->position().toPoint();
+            if (menu && event->type() == QEvent::MouseButtonPress
+                && mouse->button() == Qt::RightButton && menu->rect().contains(pos))
+                showProgramMenu(menu, pos);
+            return true;
+        }
+    }
+    // The rest is for the first-level submenus only.
+    const bool firstLevel = std::any_of(m_items.cbegin(), m_items.cend(),
+        [watched](const Item &item) { return item.submenu && item.submenu == watched; });
+    if (!firstLevel)
+        return QWidget::eventFilter(watched, event);
     // While a submenu is open Qt gives it every mouse event, including those
     // over the Start menu (submenus pass on what is outside them to the menu
     // that opened them, ending at a first-level submenu). Take back the ones
@@ -566,6 +596,7 @@ void StartMenu::rebuildPrograms()
     }
     m_rebuildPending = false;
     m_programs->clear();
+    m_programEntries.clear();
     const MenuNode programs = m_index ? m_index->programs() : MenuNode();
     if (m_settings && m_settings->flatProgramsMenu()) {
         // Every program in one list, without folders.
@@ -590,17 +621,23 @@ void StartMenu::addPrograms(QMenu *menu, const MenuNode &folder)
 {
     for (const MenuNode &item : folder.children) {
         switch (item.kind) {
-        case MenuNode::Kind::Folder:
+        case MenuNode::Kind::Folder: {
             // Every folder has NT's program-group icon, whatever its
             // .directory file says.
-            addPrograms(menu->addMenu(themeIcon("applications-other"), menuText(item.name)), item);
+            QMenu *submenu = menu->addMenu(themeIcon("applications-other"), menuText(item.name));
+            submenu->installEventFilter(this);
+            addPrograms(submenu, item);
             break;
+        }
         case MenuNode::Kind::Entry: {
             const DesktopEntry entry = item.entry;
             QIcon icon = QIcon::fromTheme(entry.icon);
             if (icon.isNull())
                 icon = themeIcon("application-x-executable");
-            menu->addAction(icon, menuText(entry.name), this, [entry] { launchEntry(entry); });
+            QAction *action = menu->addAction(
+                icon, menuText(entry.name), this, [entry] { launchEntry(entry); });
+            action->setData(entry.id);
+            m_programEntries.insert(entry.id, entry);
             break;
         }
         case MenuNode::Kind::Separator:
@@ -634,6 +671,155 @@ void StartMenu::rebuildDocuments()
         QAction *empty = m_documents->addAction(tr("(Empty)"));
         empty->setEnabled(false);
     }
+}
+
+void StartMenu::showProgramMenu(QMenu *menu, const QPoint &pos)
+{
+    QMenu *context = createProgramMenu(menu->actionAt(pos), menu);
+    if (!context)
+        return;
+    connect(context, &QMenu::aboutToHide, context, &QObject::deleteLater);
+    // Placed by the compositor at the pointer, against the menu it was
+    // opened on, as the submenus are: Qt's global positions are not
+    // reliable for these popups.
+    context->winId();
+    QWindow *window = context->windowHandle();
+    window->setProperty("_q_waylandPopupAnchorRect", QRect(pos, QSize(1, 1)));
+    window->setProperty(
+        "_q_waylandPopupAnchor", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | Qt::RightEdge)));
+    window->setProperty(
+        "_q_waylandPopupGravity", QVariant::fromValue(Qt::Edges(Qt::BottomEdge | Qt::RightEdge)));
+    window->setProperty("_q_waylandPopupConstraintAdjustment", SlideX | SlideY | FlipX | FlipY);
+    context->popup(menu->mapToGlobal(pos));
+}
+
+QMenu *StartMenu::createProgramMenu(QAction *action, QWidget *parent)
+{
+    if (!action || !action->isEnabled() || action->menu())
+        return nullptr;
+    const auto found = m_programEntries.constFind(action->data().toString());
+    if (found == m_programEntries.cend())
+        return nullptr;
+    const DesktopEntry entry = found.value();
+    const QIcon icon = action->icon();
+
+    auto *menu = new QMenu(parent);
+    menu->setObjectName(QStringLiteral("programMenu"));
+    QAction *open = menu->addAction(
+        tr("&Open"), this, [this, entry] { closeThen([entry] { launchEntry(entry); }); });
+    menu->setDefaultAction(open);
+    menu->addSeparator();
+    menu->addAction(tr("Add to &Desktop"), this, [this, entry] {
+        closeThen([entry] {
+            if (copyProgram(entry, desktopDirectory()).isEmpty())
+                QMessageBox::critical(
+                    nullptr, entry.name, tr("Cannot add '%1' to the desktop.").arg(entry.name));
+        });
+    });
+    // Only while the toolbar is on, as there is nowhere to see it otherwise.
+    if (m_quickLaunch && m_settings && m_settings->showQuickLaunch()) {
+        QAction *add = menu->addAction(tr("Add to &Quick Launch"), this, [this, entry] {
+            closeThen([this, entry] {
+                if (m_quickLaunch->addProgram(entry).isEmpty())
+                    QMessageBox::critical(nullptr, entry.name,
+                        tr("Cannot add '%1' to the Quick Launch toolbar.").arg(entry.name));
+            });
+        });
+        add->setEnabled(!m_quickLaunch->hasProgram(entry));
+    }
+    menu->addSeparator();
+    menu->addAction(tr("&Delete"), this, [this, entry] {
+        closeThen([this, entry] {
+            const auto answer = QMessageBox::question(nullptr, tr("Confirm Delete"),
+                tr("Are you sure you want to remove '%1' from the Start menu?").arg(entry.name),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+            if (answer != QMessageBox::Yes)
+                return;
+            const QString dir
+                = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
+            if (!hideProgram(entry, dir)) {
+                QMessageBox::critical(nullptr, entry.name,
+                    tr("Cannot remove '%1' from the Start menu.").arg(entry.name));
+                return;
+            }
+            // The directory may be new, and not watched yet.
+            if (m_index)
+                m_index->refresh();
+        });
+    });
+    menu->addSeparator();
+    menu->addAction(tr("P&roperties"), this, [this, entry, icon] {
+        closeThen([entry, icon] {
+            ProgramPropertiesDialog::open(ProgramPropertiesDialog::fromEntry(entry, icon));
+        });
+    });
+    return menu;
+}
+
+void StartMenu::closeThen(std::function<void()> what)
+{
+    hide();
+    // After the menus have finished with the click.
+    QTimer::singleShot(0, this, std::move(what));
+}
+
+bool StartMenu::hideProgram(const DesktopEntry &entry, const QString &applicationsDir)
+{
+    if (entry.id.isEmpty() || entry.id.contains(QLatin1Char('/')) || applicationsDir.isEmpty())
+        return false;
+    QFile source(entry.filePath);
+    if (!source.open(QIODevice::ReadOnly))
+        return false;
+    // The entry as it is, so everything else (its icon for window buttons,
+    // the file types it opens) stays the same, with NoDisplay=true in its
+    // [Desktop Entry] group.
+    QByteArray out;
+    bool inEntry = false;
+    const QList<QByteArray> lines = source.readAll().split('\n');
+    for (qsizetype i = 0; i < lines.size(); ++i) {
+        const QByteArray &line = lines.at(i);
+        const QByteArray trimmed = line.trimmed();
+        if (trimmed.startsWith('[')) {
+            inEntry = trimmed == "[Desktop Entry]";
+            out += line + '\n';
+            if (inEntry)
+                out += "NoDisplay=true\n";
+            continue;
+        }
+        if (inEntry) {
+            const qsizetype equals = trimmed.indexOf('=');
+            if (equals > 0 && trimmed.left(equals).trimmed() == "NoDisplay")
+                continue;
+        }
+        if (i + 1 < lines.size() || !line.isEmpty())
+            out += line + '\n';
+    }
+    source.close();
+    if (!QDir().mkpath(applicationsDir))
+        return false;
+    QSaveFile target(QDir(applicationsDir).filePath(entry.id));
+    if (!target.open(QIODevice::WriteOnly))
+        return false;
+    target.write(out);
+    return target.commit();
+}
+
+QString StartMenu::copyProgram(const DesktopEntry &entry, const QString &desktopDir)
+{
+    const QFileInfo source(entry.filePath);
+    QDir dir(desktopDir);
+    if (!source.isFile() || desktopDir.isEmpty() || !dir.mkpath(QStringLiteral(".")))
+        return {};
+    QString name = source.fileName();
+    for (int n = 2; dir.exists(name); ++n)
+        name = QStringLiteral("%1 (%2).desktop").arg(source.completeBaseName()).arg(n);
+    const QString target = dir.filePath(name);
+    if (!QFile::copy(source.filePath(), target))
+        return {};
+    QFile::setPermissions(target,
+        QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup
+            | QFileDevice::ReadOther);
+    return target;
 }
 
 void StartMenu::launchEntry(const DesktopEntry &entry)

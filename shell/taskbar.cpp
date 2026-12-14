@@ -59,6 +59,11 @@ Taskbar::Taskbar(QWidget *parent)
     // is left out: Daytona has none. Undo items appear only when there is
     // something to undo, as in NT.
     m_menu = new QMenu(this);
+    // Opened on the Quick Launch toolbar, the menu starts with the
+    // toolbar's own items, as in Windows XP.
+    m_menu->addActions(m_quickLaunch->toolbarActions());
+    m_quickLaunchSeparator = m_menu->addSeparator();
+    setQuickLaunchItemsVisible(false);
     // Windows 2000's Toolbars submenu, with its one toolbar Daytona has.
     QMenu *toolbars = m_menu->addMenu(tr("&Toolbars"));
     toolbars->setObjectName(QStringLiteral("toolbars"));
@@ -602,8 +607,19 @@ void Taskbar::mouseReleaseEvent(QMouseEvent *event)
     QWidget::mouseReleaseEvent(event);
 }
 
+void Taskbar::setQuickLaunchItemsVisible(bool visible)
+{
+    for (QAction *action : m_quickLaunch->toolbarActions())
+        action->setVisible(visible);
+    m_quickLaunchSeparator->setVisible(visible);
+}
+
 void Taskbar::contextMenuEvent(QContextMenuEvent *event)
 {
+    // The Quick Launch toolbar passes on right clicks on its empty space
+    // and on Show Desktop.
+    setQuickLaunchItemsVisible(
+        m_quickLaunch->isVisible() && m_quickLaunch->geometry().contains(event->pos()));
     m_menu->popup(event->globalPos());
 }
 

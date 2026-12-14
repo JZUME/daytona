@@ -7,6 +7,7 @@
 #include "xdgmenu.h"
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QIcon>
 #include <QPointer>
 #include <QTimer>
@@ -19,6 +20,7 @@ namespace Daytona {
 
 class ApplicationIndex;
 class ClickCatcher;
+class QuickLaunch;
 class Settings;
 
 // The NT Start menu: a vertical banner down the left side and, top to
@@ -29,6 +31,10 @@ class Settings;
 // over D-Bus, without the input event a popup would need). It draws its
 // items with the style's menu item drawing so it matches other menus. Its
 // submenus are ordinary QMenu popups of this surface.
+//
+// Only the left button chooses anything. A right click on a program gives
+// its own menu (Open, Add to Desktop, Add to Quick Launch, Delete,
+// Properties) in front of the open menus, as NT's did.
 class StartMenu : public QWidget
 {
     Q_OBJECT
@@ -57,6 +63,8 @@ public:
 
     // The taskbar's edge: the menu opens from it, towards the screen.
     void setEdge(TaskbarEdge edge) { m_edge = edge; }
+    // For a program's Add to Quick Launch (shown while the toolbar is on).
+    void setQuickLaunch(QuickLaunch *quickLaunch) { m_quickLaunch = quickLaunch; }
 
     // True for a short time after the menu closed. A click on the Start
     // button that closed the menu must not reopen it.
@@ -77,6 +85,20 @@ public:
     // settings file, else PCManFM-Qt's Find Files when it is installed,
     // else none (the item is greyed out).
     static QString findCommand(const Settings *settings);
+
+    // The right-click menu for a program's action in Programs (at any
+    // depth), or null for anything else. The caller owns it.
+    QMenu *createProgramMenu(QAction *action, QWidget *parent);
+
+    // Delete: hides a program from the Start menu for this user only, with
+    // a copy of its .desktop file, marked NoDisplay=true, in
+    // applicationsDir (normally ~/.local/share/applications) under the same
+    // desktop-file ID. System files are never touched. Returns false if
+    // the file could not be written.
+    static bool hideProgram(const DesktopEntry &entry, const QString &applicationsDir);
+    // Add to Desktop: copies the .desktop file to desktopDir, under a free
+    // name. Returns the new file's path, or nothing.
+    static QString copyProgram(const DesktopEntry &entry, const QString &desktopDir);
 
     QSize sizeHint() const override;
 
@@ -104,6 +126,9 @@ private:
     void attachToLayerShell();
     void rebuildPrograms();
     void addPrograms(QMenu *menu, const MenuNode &folder);
+    void showProgramMenu(QMenu *menu, const QPoint &pos);
+    // Closes the Start menu, then does what a program's menu chose.
+    void closeThen(std::function<void()> what);
     void rebuildDocuments();
     void updateCommandItems();
     int iconSize() const;
@@ -125,6 +150,9 @@ private:
 
     ApplicationIndex *m_index;
     Settings *m_settings;
+    QuickLaunch *m_quickLaunch = nullptr;
+    // The programs in Programs, by desktop-file ID (their actions' data).
+    QHash<QString, DesktopEntry> m_programEntries;
     QList<Item> m_items;
     // The banner's text: the operating system's name.
     QString m_bannerText;
