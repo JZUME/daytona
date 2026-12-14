@@ -595,6 +595,13 @@ void StartMenu::rebuildPrograms()
         return;
     }
     m_rebuildPending = false;
+    // QMenu::clear() leaves the folders' submenus behind (their actions
+    // belong to them, not to Programs); delete them too (#110). Later: a
+    // rebuild can come from a submenu's own click, through hideEvent().
+    for (QAction *action : m_programs->actions()) {
+        if (QMenu *folder = action->menu())
+            folder->deleteLater();
+    }
     m_programs->clear();
     m_programEntries.clear();
     const MenuNode programs = m_index ? m_index->programs() : MenuNode();

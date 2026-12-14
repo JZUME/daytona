@@ -96,6 +96,15 @@ private Q_SLOTS:
                 QStringLiteral("Paint") }));
         settings.setFlatProgramsMenu(false);
         QCOMPARE(actionTexts(menu.programsMenu()).size(), 3);
+
+        // Rebuilding leaves no old folder menus behind (#110): Accessories
+        // and Graphics, each with nothing inside.
+        const auto folders
+            = [&menu] { return menu.programsMenu()->findChildren<QMenu *>().size(); };
+        QTRY_COMPARE(folders(), 2);
+        settings.setFlatProgramsMenu(true);
+        settings.setFlatProgramsMenu(false);
+        QTRY_COMPARE(folders(), 2);
     }
 
     void rightClickGivesProgramMenu()
