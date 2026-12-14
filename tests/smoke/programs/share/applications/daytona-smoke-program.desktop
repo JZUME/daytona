@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Smoke Program
+Icon=application-x-executable
+Exec=daytona-smoke-window --title "Smoke Program"

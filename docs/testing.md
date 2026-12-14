@@ -133,9 +133,10 @@ stand-ins. **Assumed** means nothing automated: see the manual checklist.
 | Taskbar button right-click menu (Restore, Minimize, Maximize, Close) | Unit | `tst_windowmenu`; never clicked in a session |
 | Taskbar menu: Cascade, Tile, Minimize All and Undo (patched labwc) | E2E + unit | `smoke_arrange`, `tst_windowarranger` |
 | Moving and resizing the taskbar (unlocked) | Unit | `tst_taskbarplacement`; dragging is **assumed** |
-| Quick Launch: on/off from the menu and Taskbar Properties, seeding from `mimeapps.list`, order, adding (drop), moving, deleting, the » overflow, vertical layout | Unit | `tst_quicklaunch`; real drags from the Start menu and file managers, and launching, are **assumed** |
+| Quick Launch: on/off from the menu and Taskbar Properties, seeding from `mimeapps.list`, order, adding (drop, Add Program..., the Start menu), moving, deleting, Properties, the » overflow, vertical layout | Unit | `tst_quicklaunch`, `tst_startmenu`; real drags from the Start menu and file managers, launching, the Add Program... dialog and right clicks in the » menu are **assumed** |
 | Start menu: open/close by button, key, Ctrl+Esc, Esc, Windows key | E2E | `smoke_startmenu`, `smoke_keybindings` |
 | Start menu: submenus on hover | E2E | `smoke_startmenu_hover` |
+| Start menu: a right click on a program opens its menu (and does not start it); its Open starts it | E2E + unit | `smoke_startmenu_context`, `tst_startmenu` (items, Add to Quick Launch, Delete's `NoDisplay` copy, Add to Desktop's copy); Delete, Add to Desktop and Properties chosen in a session are **assumed** |
 | Start menu Programs from the menu spec, flat list | Unit | `tst_xdgmenu`, `tst_startmenu`; launching a program from it is **assumed** |
 | Launching: Exec, D-Bus activation (`DBusActivatable`), activation tokens | Unit + E2E | `tst_desktopentry` (message, fallback to Exec, environment), `smoke_rundialog` (token from labwc); a running single-instance app raising its window is **assumed** |
 | Documents (recent files) | Unit | `tst_recentdocuments` |
@@ -226,6 +227,8 @@ by what they need.
 - [ ] Alt+Tab switches windows; Alt+Space opens the window menu.
 - [ ] Taskbar button right-click: Restore, Minimize, Maximize and Close work.
 - [ ] Untick Lock the Taskbar (right-click the taskbar), drag it to each edge and resize it; lock it again.
+- [ ] Right-click a program in Start > Programs: Add to Desktop puts its icon on the desktop, Add to Quick Launch adds it to the toolbar, Delete (Yes) removes it from the menu, Properties shows its command.
+- [ ] Right-click empty Quick Launch space: Add Program... adds the chosen program, Open Folder opens the folder. Right-click a shortcut in the » menu: its menu opens, and nothing starts.
 
 ### Lock and screen saver
 

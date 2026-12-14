@@ -118,6 +118,8 @@ private:
     void updateCursor(const QPoint &pos);
     // Enables and names the arrangement items for the windows now open.
     void updateMenu();
+    // Shows Quick Launch's items at the top of the menu, or hides them.
+    void setQuickLaunchItemsVisible(bool visible);
 
     Settings *m_settings = nullptr;
     TaskbarEdge m_edge = TaskbarEdge::Bottom;
@@ -136,6 +138,7 @@ private:
     QMenu *m_menu;
     QAction *m_lockAction;
     QAction *m_quickLaunchAction;
+    QAction *m_quickLaunchSeparator;
     QAction *m_cascadeAction;
     QAction *m_tileHorizontallyAction;
     QAction *m_tileVerticallyAction;

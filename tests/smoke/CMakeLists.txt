@@ -179,6 +179,13 @@ endif()
 find_program(WLRCTL_EXECUTABLE wlrctl)
 if(WLRCTL_EXECUTABLE)
     daytona_add_smoke_test(smoke_startmenu_hover smoke_startmenu_hover.sh)
+    # A right click on a program gives its menu; Programs comes from the
+    # test's own menu file, with one program in it.
+    daytona_add_smoke_test(smoke_startmenu_context smoke_startmenu_context.sh)
+    set_property(TEST smoke_startmenu_context smoke_startmenu_context_2x APPEND PROPERTY ENVIRONMENT
+        "XDG_MENU_PREFIX=smoke-"
+        "XDG_CONFIG_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/programs/xdg:/etc/xdg"
+        "XDG_DATA_DIRS=${CMAKE_CURRENT_SOURCE_DIR}/programs/share:/usr/local/share:/usr/share")
     daytona_add_smoke_test(smoke_pointer smoke_pointer.sh)
     # Clicks on taskbar buttons, checked against the compositor's window
     # states, and the Run dialog driven by mouse and keyboard.

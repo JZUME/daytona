@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "applicationindex.h"
+#include "quicklaunch.h"
 #include "settings.h"
 #include "startmenu.h"
 
@@ -12,6 +13,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <memory>
 
 using namespace Daytona;
 
@@ -94,6 +96,125 @@ private Q_SLOTS:
                 QStringLiteral("Paint") }));
         settings.setFlatProgramsMenu(false);
         QCOMPARE(actionTexts(menu.programsMenu()).size(), 3);
+    }
+
+    void rightClickGivesProgramMenu()
+    {
+        QTemporaryDir root;
+        const QString apps = root.filePath(QStringLiteral("share/applications"));
+        writeApp(apps + QStringLiteral("/notepad.desktop"), "Notepad", "Utility;");
+        XdgMenuPaths paths;
+        paths.configDirs = { root.filePath(QStringLiteral("config")) };
+        paths.dataDirs = { root.filePath(QStringLiteral("share")) };
+        qunsetenv("XDG_MENU_PREFIX");
+        ApplicationIndex index;
+        QSignalSpy changed(&index, &ApplicationIndex::changed);
+        index.start({ apps }, paths);
+        QVERIFY(changed.wait());
+        Settings settings(m_dir.filePath(QStringLiteral("context.ini")));
+        settings.setFlatProgramsMenu(true);
+        StartMenu menu(&index, &settings);
+        QMenu *programs = menu.programsMenu();
+        QAction *notepad = programs->actions().first();
+        QCOMPARE(notepad->text(), QStringLiteral("Notepad"));
+
+        // A right click on the program does not run it: it opens its menu.
+        programs->popup(QPoint(0, 0));
+        QVERIFY(QTest::qWaitForWindowExposed(programs));
+        QSignalSpy triggered(programs, &QMenu::triggered);
+        const QPoint at = programs->actionGeometry(notepad).center();
+        QTest::mouseMove(programs, at);
+        QTest::mousePress(programs, Qt::RightButton, {}, at);
+        QTest::mouseRelease(programs, Qt::RightButton, {}, at);
+        QCOMPARE(triggered.count(), 0);
+        auto *context = programs->findChild<QMenu *>(QStringLiteral("programMenu"));
+        QVERIFY(context);
+        QTRY_VERIFY(context->isVisible());
+        context->hide();
+        programs->hide();
+
+        // Its items; Open is the default. Add to Quick Launch only while
+        // the toolbar is on.
+        std::unique_ptr<QMenu> items(menu.createProgramMenu(notepad, nullptr));
+        QVERIFY(items);
+        QCOMPARE(actionTexts(items.get()),
+            QStringList({ QStringLiteral("&Open"), QString(), QStringLiteral("Add to &Desktop"),
+                QString(), QStringLiteral("&Delete"), QString(), QStringLiteral("P&roperties") }));
+        QCOMPARE(items->defaultAction(), items->actions().first());
+
+        QTemporaryDir folder;
+        QuickLaunch quick;
+        quick.setFolder(folder.path());
+        menu.setQuickLaunch(&quick);
+        settings.setShowQuickLaunch(true);
+        items.reset(menu.createProgramMenu(notepad, nullptr));
+        QAction *add = items->actions().at(3);
+        QCOMPARE(add->text(), QStringLiteral("Add to &Quick Launch"));
+        QVERIFY(add->isEnabled());
+        add->trigger();
+        QTRY_COMPARE(quick.fileNames(), QStringList { QStringLiteral("notepad.desktop") });
+        items.reset(menu.createProgramMenu(notepad, nullptr));
+        QVERIFY(!items->actions().at(3)->isEnabled()); // already there
+
+        // Folders and other menus' items have none.
+        settings.setFlatProgramsMenu(false);
+        QVERIFY(programs->actions().first()->menu());
+        QVERIFY(!menu.createProgramMenu(programs->actions().first(), nullptr));
+        QVERIFY(!menu.createProgramMenu(menu.findAction(), nullptr));
+    }
+
+    void deleteHidesForThisUserOnly()
+    {
+        QTemporaryDir root;
+        const QString system = root.filePath(QStringLiteral("system/org.example.Paint.desktop"));
+        QDir().mkpath(QFileInfo(system).absolutePath());
+        QFile file(system);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("[Desktop Entry]\nType=Application\nName=Paint\nIcon=paint\nExec=paint\n"
+                   "NoDisplay=false\n\n[Desktop Action new]\nName=New\nExec=paint --new\n"
+                   "NoDisplay=false\n");
+        file.close();
+        DesktopEntry entry = *DesktopEntry::parse(
+            system, QStringLiteral("org.example.Paint.desktop"), QStringLiteral("C"));
+        const QString user = root.filePath(QStringLiteral("user/applications"));
+        QVERIFY(StartMenu::hideProgram(entry, user));
+
+        const QString override = user + QStringLiteral("/org.example.Paint.desktop");
+        const std::optional<DesktopEntry> hidden = DesktopEntry::parse(
+            override, QStringLiteral("org.example.Paint.desktop"), QStringLiteral("C"));
+        QVERIFY(hidden);
+        QVERIFY(hidden->noDisplay);
+        QVERIFY(!hidden->shouldShow(QStringLiteral("Daytona")));
+        QCOMPARE(hidden->icon, QStringLiteral("paint")); // the rest is kept
+        QCOMPARE(hidden->exec, QStringLiteral("paint"));
+        QFile written(override);
+        QVERIFY(written.open(QIODevice::ReadOnly));
+        const QByteArray contents = written.readAll();
+        QCOMPARE(contents.count("NoDisplay=true"), 1);
+        QVERIFY(contents.contains(
+            "[Desktop Action new]\nName=New\nExec=paint --new\nNoDisplay=false\n"));
+        // The system's file is untouched.
+        QVERIFY(!DesktopEntry::parse(system, entry.id, QStringLiteral("C"))->noDisplay);
+
+        // A file in a subdirectory has an ID with a dash; that is its name.
+        entry.id = QStringLiteral("kde-paint.desktop");
+        QVERIFY(StartMenu::hideProgram(entry, user));
+        QVERIFY(QFile::exists(user + QStringLiteral("/kde-paint.desktop")));
+    }
+
+    void addToDesktopCopies()
+    {
+        QTemporaryDir root;
+        const QString source = root.filePath(QStringLiteral("apps/notepad.desktop"));
+        writeApp(source, "Notepad", "Utility;");
+        DesktopEntry entry;
+        entry.filePath = source;
+        const QString desktop = root.filePath(QStringLiteral("Desktop"));
+        QCOMPARE(
+            StartMenu::copyProgram(entry, desktop), desktop + QStringLiteral("/notepad.desktop"));
+        QCOMPARE(StartMenu::copyProgram(entry, desktop),
+            desktop + QStringLiteral("/notepad (2).desktop"));
+        QVERIFY(QFile::exists(source));
     }
 
     void itemsInNtOrder()

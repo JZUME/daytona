@@ -53,6 +53,10 @@ public:
     void start(const QStringList &dirs = defaultDirectories(),
         const XdgMenuPaths &menuPaths = XdgMenuPaths::fromEnvironment());
 
+    // Reads the directories again soon, for a change made in a directory
+    // that is not watched yet (one that did not exist).
+    void refresh() { m_debounce.start(); }
+
     // Every application to show, sorted by name.
     QList<DesktopEntry> entries() const { return m_entries; }
     // Start > Programs.

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "desktopentry.h"
+#include "programproperties.h"
 #include "quicklaunch.h"
 #include "settings.h"
 #include "taskbar.h"
@@ -218,6 +220,9 @@ private Q_SLOTS:
         QVERIFY(!quick.overflowButton()->isHidden());
         QCOMPARE(quick.overflowMenu()->actions().size(), 3);
         QCOMPARE(quick.overflowMenu()->actions().first()->text(), QStringLiteral("C"));
+        // Each knows its shortcut, for its right-click menu.
+        QCOMPARE(quick.overflowMenu()->actions().first()->data().toString(),
+            QStringLiteral("c.desktop"));
 
         // Drops land between buttons; past the last one, at the end.
         QCOMPARE(quick.dropIndex(QPoint(2, 10)), 0);
@@ -245,7 +250,15 @@ private Q_SLOTS:
         QVERIFY(action);
         QCOMPARE(action->text(), QStringLiteral("&Quick Launch"));
         QVERIFY(action->isCheckable() && !action->isChecked());
-        QCOMPARE(taskbar.contextMenu()->actions().first()->text(), QStringLiteral("&Toolbars"));
+        // Quick Launch's own items lead the menu, hidden until it is
+        // opened on the toolbar.
+        const QList<QAction *> actions = taskbar.contextMenu()->actions();
+        QCOMPARE(actions.at(0)->objectName(), QStringLiteral("quickLaunchAddProgram"));
+        QCOMPARE(actions.at(1)->objectName(), QStringLiteral("quickLaunchOpenFolder"));
+        QVERIFY(actions.at(2)->isSeparator());
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(!actions.at(i)->isVisible());
+        QCOMPARE(actions.at(3)->text(), QStringLiteral("&Toolbars"));
 
         action->trigger();
         QVERIFY(taskbar.isQuickLaunchShown());
@@ -267,6 +280,60 @@ private Q_SLOTS:
         QSignalSpy requested(taskbar.quickLaunch(), &QuickLaunch::showDesktopRequested);
         taskbar.quickLaunch()->showDesktopButton()->click();
         QCOMPARE(requested.count(), 1);
+    }
+
+    void addProgram()
+    {
+        QTemporaryDir dir;
+        const QString folder = dir.filePath(QStringLiteral("Quick Launch"));
+        fill(folder, 1);
+        QuickLaunch quick;
+        quick.setFolder(folder);
+        const QString path = dir.filePath(QStringLiteral("apps/editor.desktop"));
+        writeFile(path, application("Editor"));
+        const std::optional<DesktopEntry> entry
+            = DesktopEntry::parse(path, QStringLiteral("editor.desktop"), QStringLiteral("C"));
+        QVERIFY(entry);
+        QVERIFY(!quick.hasProgram(*entry));
+        // Added at the end, as a copy.
+        QCOMPARE(quick.addProgram(*entry), QStringLiteral("editor.desktop"));
+        QCOMPARE(quick.fileNames(),
+            QStringList({ QStringLiteral("a.desktop"), QStringLiteral("editor.desktop") }));
+        QVERIFY(QFile::exists(path));
+        QVERIFY(quick.hasProgram(*entry));
+    }
+
+    void properties()
+    {
+        QTemporaryDir dir;
+        const QString program = dir.filePath(QStringLiteral("editor.desktop"));
+        writeFile(program,
+            "[Desktop Entry]\nType=Application\nName=Editor\nComment=Edits text\n"
+            "Exec=editor %F\n");
+        auto info = ProgramPropertiesDialog::fromFile(program, QIcon());
+        QCOMPARE(info.name, QStringLiteral("Editor"));
+        QCOMPARE(info.type, QStringLiteral("Program"));
+        QCOMPARE(info.comment, QStringLiteral("Edits text"));
+        QCOMPARE(info.target, QStringLiteral("editor %F"));
+        QCOMPARE(info.location, program);
+        ProgramPropertiesDialog dialog(info);
+        QCOMPARE(dialog.windowTitle(), QStringLiteral("Editor Properties"));
+        QCOMPARE(dialog.targetText(), QStringLiteral("editor %F"));
+        QCOMPARE(dialog.locationText(), program);
+
+        // A link opens its URL, commas and all.
+        const QString link = dir.filePath(QStringLiteral("site.desktop"));
+        writeFile(link, "[Desktop Entry]\nType=Link\nName=Site\nURL=https://example.org/a,b\n");
+        info = ProgramPropertiesDialog::fromFile(link, QIcon());
+        QCOMPARE(info.type, QStringLiteral("Internet Shortcut"));
+        QCOMPARE(info.target, QStringLiteral("https://example.org/a,b"));
+
+        // Any other file: itself.
+        const QString text = dir.filePath(QStringLiteral("notes.txt"));
+        writeFile(text, "hello");
+        info = ProgramPropertiesDialog::fromFile(text, QIcon());
+        QCOMPARE(info.name, QStringLiteral("notes.txt"));
+        QCOMPARE(info.target, text);
     }
 };
 
