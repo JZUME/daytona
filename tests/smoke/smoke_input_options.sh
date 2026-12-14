@@ -16,6 +16,10 @@ for file in "$installed"/*; do
     ln -sfn "$file" "$config/"
 done
 
+# A configuration of the test's own: the session's shell writes its
+# daytona.ini as it starts, and could overwrite what is added here (#113).
+export XDG_CONFIG_HOME="$XDG_RUNTIME_DIR/input-config"
+mkdir -p "$XDG_CONFIG_HOME/daytona"
 cat >>"$XDG_CONFIG_HOME/daytona/daytona.ini" <<INI
 [Mouse]
 LeftHanded=true

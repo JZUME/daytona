@@ -104,7 +104,15 @@ cleanup() {
         kill "$labwc_pid" 2>/dev/null || true
         wait "$labwc_pid" 2>/dev/null || true
     fi
-    rm -rf "$runtime"
+    # Programs the session started (the shell, Xwayland) can still be
+    # writing here for a moment after labwc has gone. Try again, and never
+    # let the clean-up replace the test's own result (#112).
+    local _
+    for _ in $(seq 20); do
+        rm -rf "$runtime" 2>/dev/null && return 0
+        sleep 0.1
+    done
+    rm -rf "$runtime" || true
 }
 trap cleanup EXIT
 
